@@ -49,7 +49,7 @@ HISPlayer is the most advanced video streaming player for Unity, supporting loca
 |Name|SDK|
 |-|-|
 |Minor version - Android 8.0 ‘Oreo’ | Minimum SDK: 26|
-|Major version - Android 14 'Upside Down Cake' |Target SDK / API Level: 34|
+|Target version - Android 15 'Vanilla Ice Cream' |Target SDK / API Level: 35 or higher|
 
 ### Supported Unity Versions
   * 2021

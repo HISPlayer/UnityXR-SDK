@@ -16,7 +16,7 @@ You may find the Widevine DRM video content URL and the key server URL sample he
 <img src="https://github.com/HISPlayer/UnityAndroid-SDK/assets/32887298/82aaba44-ee4e-4004-9fdd-8a733fe025b2">
 </p>
 
-Belos is an example of the usage of the DRM fields in the editor with different properties of each video stream:
+Below is an example of the usage of the DRM fields in the editor with different properties of each video stream:
 * There are 3 URLs:
   * VIDEO CONTENT 1 CLEAR
   * VIDEO CONTENT 2 DRM
@@ -28,6 +28,8 @@ Belos is an example of the usage of the DRM fields in the editor with different 
 * There are 3 elements in DRM Tokens list:
   * The first and the second elements are empty because URLs don't require DRM tokens.
   * The third element is protected both with a license key and token.
+
+If you create a `DRM_Token` in a script, keep the strings you do not use empty (`new DRM_Token("", "")`). Do not leave them `null` (`new DRM_Token()`): the SDK then fails to add the content and sends no Unity event.
 
 <p align="center">
 <img src="https://hisplayer.github.io/UnityAndroid-SDK/assets/drm.png">

@@ -4,7 +4,7 @@ HISPlayer supports multiple rendering modes to suit different use cases and plat
 
 ## External Surface
 
-This mode uses **XR Video Layers**, which are managed inside the HISPlayer SDK for high resolution video rendering performance and DRM L1 support. It is the preferred choice for immersive experiences on Android XR headsets (e.g., Meta Quest, Pico, Galaxy XR, etc).
+This mode uses **XR Video Layers**, which are managed inside the HISPlayer SDK for high resolution video rendering performance and DRM L1 support. It is the preferred choice for immersive experiences on XR headsets (e.g., Meta Quest, Pico, Galaxy XR, etc).
 
 ### Setup
 
@@ -23,7 +23,7 @@ This mode uses **XR Video Layers**, which are managed inside the HISPlayer SDK f
 </p>
 
 3. Set the XR Layer properties related to External Surface:
-    * **Video Screen**: Attach the Unity Game Object's Transform where video will be rendered.
+    * **Video Screen**: Attach the Unity GameObject (an empty one is enough) where video will be rendered. Its Transform sets the position, rotation and scale of the video.
     * **Order**: Order of the rendered video relative to the whole Unity scene: 1 (Default) or higher will render the video over everything the camera renders. -1 or lower will render the video behind everything. Never put 0 which is the order of Unity's own Default Scene Layer. Set unique value across multiple streams to avoid multipe video rendering order conflict. Stereo layer takes two orders - this one and the next.
     * **Projection**: Select the projection type. **Quad** is a flat/rectilinear screen placed by the Video Screen above. **Equirect360** and **Equirect180** wrap it around the viewer for 360/180° video.
     * **Stereo Mode**: Select stereoscopic mode. **None** for Monoscopic video. **Left Right** or **Top Bottom** for stereoscopic video. A stereo layer occupies two composition orders - the one above and the next one up.
@@ -64,8 +64,8 @@ This mode renders video to a `RenderTexture`, which can then be displayed on any
 </p>
 
 > **Tip:** Pre‑configured assets are available in the package:
-> - **RenderTexture:** `Packages/HISPlayerSDK/HisPlayer/Resources/RenderTextures/HISPlayerRenderTexture.renderTexture`
-> - **Material:** `Packages/HISPlayerSDK/HisPlayer/Resources/Materials/HISPlayerDefaultMaterialRenderTexture.mat` (already uses the correct shader)
+> - **RenderTexture:** `Packages/com.hisplayer.hisplayersdk/HISPlayer/Resources/RenderTextures/HISPlayerRenderTexture.renderTexture`
+> - **Material:** `Packages/com.hisplayer.hisplayersdk/HISPlayer/Resources/Materials/HISPlayerDefaultMaterialRenderTexture.mat` (already uses the correct shader)
 
 ### Linear Color Space
 
@@ -96,7 +96,7 @@ This mode renders video directly onto a standard Unity **Material**, which can b
 </p>
 
 > **Tip:** Pre‑configured assets are available in the package:
-> - **Material:** `Packages/HISPlayerSDK/HisPlayer/Resources/Materials/HISPlayerDefaultMaterial.mat` (already uses the correct shader)
+> - **Material:** `Packages/com.hisplayer.hisplayersdk/HISPlayer/Resources/Materials/HISPlayerDefaultMaterial.mat` (already uses the correct shader)
 
 ### Linear Color Space
 

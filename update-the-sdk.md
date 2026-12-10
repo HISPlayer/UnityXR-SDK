@@ -35,7 +35,7 @@ Open the window **Tools > HISPlayer** located in the upper side of the screen > 
 <img width="450" src="assets/image-player-setting-configuration.png">
 </p>
 
-By selecting Android target 34, Unity is going to ask you to update (in the case you don't have the SDK 34 installed). Please, press "Update Android SDK" button.
+By selecting an Android target that is not installed (35 or higher is recommended), Unity is going to ask you to update. Please, press "Update Android SDK" button.
 
 <p align="center">
 <img width="250" alt="image" src="assets/image-android-sdk-update.png">
