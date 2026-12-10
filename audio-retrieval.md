@@ -1,6 +1,6 @@
 # Audio Data Retrieval and Unity Audio Connection
 
-It is possible to retrieve the raw Audio PCM data and connect it to Unity Audio Source component through [OnAudioFilterRead()](https://docs.unity3d.com/6000.1/Documentation/ScriptReference/MonoBehaviour.OnAudioFilterRead.html) to make spatial/3D audio. 
+It is possible to retrieve the raw Audio PCM data and connect it to Unity Audio Source component through [OnAudioFilterRead()](https://docs.unity3d.com/6000.1/Documentation/ScriptReference/MonoBehaviour.OnAudioFilterRead.html). Note that Unity does not apply 3D processing to this sound (see the limits below). 
 
 ## Requirements
 #### Unity version
@@ -12,12 +12,17 @@ It’s required to set **UnityAudio** property in MultistreamProperties to True 
 <img width=40% src="https://github.com/user-attachments/assets/e80ceca8-5e05-4ee9-be04-6269a795be51">
 </p>
 
-To get the audio data, you can choose either using **GetAudioData()** or **FillAudioData()** API. 
+To get the audio data, you can choose either using **GetAudioData()** or **FillAudioData()** API. Both APIs are available on Android only.
+
+**Limits**:
+- **FillAudioData()** gives sound only when it is called inside **OnAudioFilterRead()**. In any other place the buffer stays empty (all zero).
+- The sound that is written in **OnAudioFilterRead()** is output as it is. Unity does not apply 3D processing to it (distance attenuation, panning), even if the Audio Source has Spatial Blend set to 1.
+
 Please refer to below APIs section.
 
 ## Related APIs
 
-**public bool UnityAudio (Read-only)**: Retrieves the audio data that can be connected to Unity AudioSource through OnAudioFilterRead() instead of direct device speaker output. Calling SetVolume API to control the audio volume will not work, please control the corresponding Unity Audio Source volume instead. It's false by default. To modify this value, please, use the Editor or the constructor **StreamProperties(loopPlayback, autoTransition, unityAudio)**.
+**public bool UnityAudio (Read-only)**: Retrieves the audio data that can be connected to Unity AudioSource through OnAudioFilterRead() instead of direct device speaker output. Calling SetVolume API to control the audio volume will not work, please control the corresponding Unity Audio Source volume instead. It's false by default. To modify this value, please, use the Editor or the constructor **StreamProperties(isLoopPlaybackEnabled, isAutoTransitionEnabled, isUnityAudioEnabled, ambisonic)**.
 
 #### float[][] GetAudioData(int playerIndex, int sampleSizePerChannel)
 Retrieves the PCM audio data for each channel as an array of floats. The channel order matches the stream's audio channel layout (e.g., C, L, R, Ls, Rs).
@@ -29,7 +34,7 @@ Retrieves the PCM audio data for each channel as an array of floats. The channel
 
 <br>*Note: The channel format differs depending on the source audio stream's channel count and speaker mode. Please refer to [AudioSource channel mapping](#audiosource-channel-mapping).*
 
-Please use this API when **UnityAudio** is set to true.
+Please use this API when **UnityAudio** is set to true. Android only.
 
 #### void FillAudioData(int playerIndex, float[] audioData, int inputChannelIndex, List&lt;int&gt; speakerChannelIndexes)
 Fills the provided audio buffer with new PCM audio data.

@@ -49,7 +49,7 @@ A content URL can hold only one download. If you download the same URL again, fo
 #### Select Audio and Subtitle Tracks
 Content can include multiple audio and subtitle tracks. 
 With the `audioLanguages` and `subtitleLanguages` parameters, you can specify which tracks will be downloaded.
-Each parameter accepts a comma-separated language string. For example, if the content includes English, Korean, and French audio tracks and you want to download only the English and Korean tracks, you can set `audioLanguages` to `"en, kr"`. If you want to download all tracks, you can set the parameter to `NULL` or `"ALL"`.
+Each parameter accepts a comma-separated language string. For example, if the content includes English, Korean, and French audio tracks and you want to download only the English and Korean tracks, you can set `audioLanguages` to `"en, ko"`. If you want to download all tracks, you can set the parameter to `"ALL"` (the default).
 
 ### Progressive Video Content Download
 The `DownloadProgressive()` API downloads a progressive file (for example, an MP4) for offline playback.
@@ -59,6 +59,14 @@ All downloaded content is identified by its content URL.
 Downloaded files are stored in the local application's cache folder.
 Therefore, if the application is uninstalled, all downloaded contents are removed as well.
 We provide several APIs to manage downloaded content. Please refer to the [**HISPlayer API**](/hisplayer-api.md) for more details.
+
+Notes (seen on a Meta Quest 3 and a Galaxy XR with SDK 6.3.0-xr):
+- **RemoveDownload()** needs the **License Key**, like the other download calls. With an empty key it does nothing and shows no error. If you create the downloader object in a script, set `licenseKey` again.
+- **RemoveDownload()** needs a network connection.
+- After **RemoveDownload()**, **GetDownloadState()** can return `COMPLETED` for a while, then `REMOVING`, then `NOT_FOUND`. A new download returns `NOT_FOUND` until it is registered.
+- Use one downloader object for the whole app (for example with `DontDestroyOnLoad`).
+- After a player was created and released, **RemoveDownload()** can fail with `[OfflineManager] General license error`. The SDK sends no event for this; it is only in the Android log. Create a new downloader object after the player is released.
+- There is no cancel call. **RemoveDownload()** also removes a partial download.
 
 ## Offline Playback
 
