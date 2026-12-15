@@ -96,7 +96,7 @@ Click a method name to go to its description. Methods that are `public` can be c
 | Method | Description |
 |---|---|
 | `Awake` | Unity start. Call `base.Awake()` if you override it. |
-| `EventPlaybackReady`, `EventPlaylistChange`, `EventVideoSizeChange`, `EventPlaybackPlay`, `EventPlaybackPause`, `EventPlaybackStop`, `EventPlaybackSeek`, `EventVolumeChange`, `EventEndOfPlaylist`, `EventOnTrackChange`, `EventOnStreamRelease`, `EventTextRender`, `EventAutoTransition`, `EventPlaybackBuffering`, `EventEndOfContent`, `EventNetworkConnected`, `EventTimelineUpdated` | See the [Events](#events) table. |
+| `EventPlaybackReady`, `EventPlaylistChange`, `EventVideoSizeChange`, `EventPlaybackPlay`, `EventPlaybackPause`, `EventPlaybackStop`, `EventPlaybackSeek`, `EventVolumeChange`, `EventEndOfPlaylist`, `EventOnTrackChange`, `EventVideoTrackChange`, `EventOnStreamRelease`, `EventTextRender`, `EventAutoTransition`, `EventPlaybackBuffering`, `EventEndOfContent`, `EventNetworkConnected`, `EventTimelineUpdated` | See the [Events](#events) table. |
 | `ErrorInfo`, `ErrorNetworkFailed` | See [Errors](#errors). |
 
 ### Method summary
@@ -145,10 +145,11 @@ Click a method name to go to its description. Methods that are `public` can be c
 | `protected void` | [**AddVideoContent**](#addvideocontenturl-options)(`int playerIndex, string url, VideoSourceOptions options = default`)<br>Adds content with options to a stream. |
 | `protected void` | [**ChangeVideoContent**](#changevideocontenturlindex)(`int playerIndex, int urlIndex`)<br>Switches to another URL of the playlist. |
 | `protected void` | [**ChangeVideoContent**](#changevideocontenturl)(`int playerIndex, string url`)<br>Changes the video of a stream. |
-| `protected void` | [**ChangeVideoContent**](#changevideocontenturl-mimetype)(`int playerIndex, string url, HISPlayerMimeTypes mimeType`)<br>Changes the video of a stream, with a MIME type. |
-| `protected void` | [**ChangeVideoContent**](#changevideocontenturl-keyserveruri-tokenkey-tokenvalue-mimetype)(`int playerIndex, string url, string keyServerURI, string tokenKey = "", string tokenValue = "", HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION`)<br>Changes the video of a stream to DRM content. |
+| `protected void` | [**ChangeVideoContent**](#changevideocontenturl-mimetype)(`int playerIndex, string url, HISPlayerMimeTypes mimeType, int startingBitrate = 0`)<br>Changes the video of a stream, with a MIME type and an optional initial bitrate. |
+| `protected void` | [**ChangeVideoContent**](#changevideocontenturl-mimetype-extsubtitles-startingbitrate)(`int playerIndex, string url, HISPlayerMimeTypes mimeType, ExternalSubtitleList extSubtitles, int startingBitrate = 0`)<br>Changes the video of a stream, with external subtitles and an optional initial bitrate (Android). |
+| `protected void` | [**ChangeVideoContent**](#changevideocontenturl-keyserveruri-tokenkey-tokenvalue-mimetype)(`int playerIndex, string url, string keyServerURI, string tokenKey = "", string tokenValue = "", HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION, int startingBitrate = 0`)<br>Changes the video of a stream to DRM content. |
 | `protected void` | [**ChangeVideoContent**](#changevideocontenturl-options)(`int playerIndex, string url, VideoSourceOptions options = default`)<br>Changes the video of a stream, with options. |
-| `protected void` | [**ChangeVideoContent**](#changevideocontenturl-httpheaderlist)(`int playerIndex, string url, HTTPHeaderList httpHeaderList`)<br>Changes the video of a stream, with HTTP headers. |
+| `protected void` | [**ChangeVideoContent**](#changevideocontenturl-httpheaderlist)(`int playerIndex, string url, HTTPHeaderList httpHeaderList, int startingBitrate = 0`)<br>Changes the video of a stream, with HTTP headers. |
 | `protected void` | [**RemoveVideoContent**](#removevideocontent)(`int playerIndex, int urlIndex`)<br>Removes a URL from a stream. |
 
 #### Video tracks and ABR
@@ -167,6 +168,10 @@ Click a method name to go to its description. Methods that are `public` can be c
 | `protected void` | [**EnableABR**](#enableabr)(`int playerIndex`)<br>Turns ABR on. |
 | `protected void` | [**DisableABR**](#disableabr)(`int playerIndex`)<br>Turns ABR off. |
 | `protected int` | [**GetNetworkBandwidth**](#getnetworkbandwidth)()<br>Gets the network bandwidth. |
+| `protected int` | [**GetCurrentVideoBitrate**](#getcurrentvideobitrate)(`int playerIndex`)<br>Gets the bitrate of the video track that is playing (Android). |
+| `protected void` | [**SetFastStartBandwidthEstimate**](#setfaststartbandwidthestimate)(`bool enable`)<br>Uses the first transfer sample as the bandwidth estimate (Android). |
+| `protected void` | [**ResetBandwidthEstimate**](#resetbandwidthestimate)()<br>Discards the bandwidth measured by earlier playbacks (Android). |
+| `protected void` | [**SetQualityChangeDurationsInMs**](#setqualitychangedurationsinms)(`int minDurationForQualityIncreaseMs, int maxDurationForQualityDecreaseMs, int minDurationToRetainAfterDiscardMs`)<br>Sets how long ABR waits before it changes the quality (Android). |
 
 #### Audio tracks
 
@@ -228,6 +233,9 @@ Click a method name to go to its description. Methods that are `public` can be c
 | `protected void` | [**SetMinBufferDurationInMs**](#setminbufferdurationinms)(`int minBufferDurationInMs`)<br>Sets the minimum buffer duration. |
 | `protected void` | [**SetMaxBufferDurationInMs**](#setmaxbufferdurationinms)(`int maxBufferDurationInMs`)<br>Sets the maximum buffer duration. |
 | `protected void` | [**SetPlaybackBufferInMs**](#setplaybackbufferinms)(`int playbackBufferInMs`)<br>Sets the playback buffer. |
+| `protected void` | [**SetTargetBufferSize**](#settargetbuffersize)(`int targetBufferSize`)<br>Sets the target buffer size in bytes (Android). |
+| `protected void` | [**SetPrioritizeTimeOverBufferSize**](#setprioritizetimeoverbuffersize)(`bool enable`)<br>Gives priority to the buffer durations over the buffer size (Android). |
+| `protected void` | [**SetBufferConfiguration**](#setbufferconfiguration)(`int minBufferDurationInMs, int maxBufferDurationInMs, int targetBufferSize, bool prioritizeTimeOverSize`)<br>Sets the whole buffer configuration at once (Android). |
 | `protected void` | [**SetDecodedFrameBufferEnabled**](#setdecodedframebufferenabled)(`bool enabled, int playerIndex = 0`)<br>Advanced: turns the decoded frame buffer on or off. |
 | `protected Task<Texture2D>` | [**GetDecodedFrameAtTimestamp**](#getdecodedframeattimestamp)(`int msec, bool deletePreviousFrames = true`)<br>Advanced: gets a decoded frame. |
 | `protected Vector2Int` | [**GetDecodedFramesBufferRange**](#getdecodedframesbufferrange)()<br>Advanced: gets the range of the decoded frame buffer. |
@@ -281,7 +289,7 @@ Each element of **Multi Stream Properties** is a `StreamProperties` object. You 
 |---|---|---|
 | `LoopPlayback` | `bool` *(read-only)* | Loops the current playback. `true` by default. |
 | `AutoTransition` | `bool` *(read-only)* | Goes to the next video of the playlist when one ends. Has no effect when **LoopPlayback** is true. `false` by default. |
-| `startingBitrate` | `int` | Bitrate (bps) with which the playback starts. |
+| `startingBitrate` | `int` | Initial bitrate in bits per second: the first track is chosen with a bitrate up to this value. `0` = not used (default). Only a value greater than 0 is applied. Shown in the Inspector as **Initial Bitrate (Android, bps)**. Android only. |
 | `manifestTimeout` | `int` | Timeout of the manifest request. |
 | `segmentsTimeout` | `int` | Timeout of the segment requests. |
 
@@ -344,6 +352,7 @@ protected override void EventPlaybackReady(HISPlayerEventInfo eventInfo)
 | `EventVolumeChange` | `HISPLAYER_EVENT_VOLUME_CHANGE` | The volume changed. | `param1`: new volume |
 | `EventEndOfPlaylist` | `HISPLAYER_EVENT_END_OF_PLAYLIST` | A playlist reached its end. | |
 | `EventOnTrackChange` | `HISPLAYER_EVENT_ON_TRACK_CHANGE` | The tracks of the stream changed. ABR does **not** trigger this event. | `param1`: video tracks, `param2`: subtitle tracks, `param3`: audio tracks |
+| `EventVideoTrackChange` | `HISPLAYER_EVENT_VIDEO_TRACK_CHANGE` | The video track that is playing changed, for example when ABR switches to another quality. Unlike `EventVideoSizeChange`, it is also triggered between tracks that have the same resolution. Android only. | `param1`: width, `param2`: height, `param3`: bitrate in bps (same value as `HISPlayerTrack.bitrate`) |
 | `EventOnStreamRelease` | `HISPLAYER_EVENT_ON_STREAM_RELEASE` | A player or stream was released. | `param1`: number of players after the release |
 | `EventTextRender` | `HISPLAYER_EVENT_TEXT_RENDER` | The text of a caption was generated. Receives a [`HISPlayerCaptionElement`](#hisplayercaptionelement), not a `HISPlayerEventInfo`. | `caption`, `position`, `alignment`, `line` |
 | `EventAutoTransition` | `HISPLAYER_EVENT_AUTO_TRANSITION` | The playback went to the next video of the playlist by itself. | |
@@ -508,7 +517,7 @@ Changes the video of a stream to a new URL. The next playback starts **paused** 
 ### ChangeVideoContent(url, mimeType)
 
 ```csharp
-protected void ChangeVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType);
+protected void ChangeVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType, int startingBitrate = 0);
 ```
 
 Changes the video of a stream to a new URL with a MIME type. The next playback starts **paused** if **`autoPlay`** is off. This replaces the playlist with the new content. The `url` can be a local file path.
@@ -519,11 +528,31 @@ Changes the video of a stream to a new URL with a MIME type. The next playback s
 |---|---|
 | `url` | The link to the new video. Check that it is correct. |
 | `mimeType` | The MIME type of the URL. |
+| `startingBitrate` | Optional. Initial bitrate in bits per second: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: `0` (not used). Android only. |
+
+### ChangeVideoContent(url, mimeType, extSubtitles, startingBitrate)
+
+```csharp
+protected void ChangeVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType, ExternalSubtitleList extSubtitles, int startingBitrate = 0);
+```
+
+Changes the video of a stream to a new URL, with external subtitles and an optional initial bitrate. With `startingBitrate` = 0 it works like the overload with a MIME type. The next playback starts **paused** if **`autoPlay`** is off. This replaces the playlist with the new content.
+
+> **Platform:** Android only.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The link to the new video. Check that it is correct. |
+| `mimeType` | The MIME type of the URL. |
+| `extSubtitles` | The external subtitles of the URL (`null` for none). |
+| `startingBitrate` | Optional. Initial bitrate in bits per second: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: `0` (not used). Android only. |
 
 ### ChangeVideoContent(url, keyServerURI, tokenKey, tokenValue, mimeType)
 
 ```csharp
-protected void ChangeVideoContent(int playerIndex, string url, string keyServerURI, string tokenKey = "", string tokenValue = "", HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION);
+protected void ChangeVideoContent(int playerIndex, string url, string keyServerURI, string tokenKey = "", string tokenValue = "", HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION, int startingBitrate = 0);
 ```
 
 Changes the video of a stream to new DRM-protected content, with its license server and an optional token. The next playback starts **paused** if **`autoPlay`** is off. This replaces the playlist with the new content. The `url` can be a local file path.
@@ -536,6 +565,7 @@ Changes the video of a stream to new DRM-protected content, with its license ser
 | `keyServerURI` | The DRM license server of the URL. |
 | `tokenKey, tokenValue` | Optional. The DRM token for the license server. Default: `""`. |
 | `mimeType` | Optional. The MIME type of the URL. Default: `URL_EXTENSION` (the type comes from the URL extension). |
+| `startingBitrate` | Optional. Initial bitrate in bits per second: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: `0` (not used). Android only. |
 
 ### ChangeVideoContent(url, options)
 
@@ -560,12 +590,12 @@ ChangeVideoContent(playerIndex, "https://...", new VideoSourceOptions { External
 | Name | Description |
 |---|---|
 | `url` | The link to the new video. Check that it is correct. |
-| `options` | Optional values: external subtitles, HTTP headers, DRM and MIME type. See [VideoSourceOptions](#videosourceoptions). |
+| `options` | Optional values: external subtitles, HTTP headers, DRM, MIME type and initial bitrate. See [VideoSourceOptions](#videosourceoptions). |
 
 ### ChangeVideoContent(url, httpHeaderList)
 
 ```csharp
-protected void ChangeVideoContent(int playerIndex, string url, HTTPHeaderList httpHeaderList);
+protected void ChangeVideoContent(int playerIndex, string url, HTTPHeaderList httpHeaderList, int startingBitrate = 0);
 ```
 
 Changes the video of a stream to a new URL, with custom HTTP headers for its requests. The next playback starts **paused** if **`autoPlay`** is off. This replaces the playlist with the new content. The `url` can be a local file path.
@@ -576,6 +606,7 @@ Changes the video of a stream to a new URL, with custom HTTP headers for its req
 |---|---|
 | `url` | The link to the new video. Check that it is correct. |
 | `httpHeaderList` | The custom HTTP headers to attach to the requests for this content. |
+| `startingBitrate` | Optional. Initial bitrate in bits per second: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: `0` (not used). Android only. |
 
 ### DisableABR
 
@@ -788,6 +819,18 @@ public HISPlayerCaptionTrack[] GetCaptionTrackList(int playerIndex);
 Gets information about all captions of the stream.
 
 **Returns:** An array of [HISPlayerCaptionTrack](#hisplayeraudiotrack-and-hisplayercaptiontrack).
+
+### GetCurrentVideoBitrate
+
+```csharp
+protected int GetCurrentVideoBitrate(int playerIndex);
+```
+
+Gets the bitrate of the video track that is playing. It is the same value as `HISPlayerTrack.bitrate`. It tells apart the tracks that have the same resolution, and it follows the ABR track switches. To know when the track changes, use `EventVideoTrackChange`.
+
+> **Platform:** Android only.
+
+**Returns:** The bitrate in bps, or `-1` if it is not known or not supported.
 
 ### GetDecodedFrameAtTimestamp
 
@@ -1036,6 +1079,18 @@ protected void Play(int playerIndex);
 
 Plays the stream.
 
+### ResetBandwidthEstimate
+
+```csharp
+protected void ResetBandwidthEstimate();
+```
+
+Discards the bandwidth that the previous playbacks measured, so that the next playback starts from the initial estimate. The bandwidth meter is shared by all the players of the app, so a previous playback otherwise affects the track that is selected at the start of the next one.
+
+> **Platform:** Android only.
+>
+> **Limits:** Call it while no content is loading.
+
 ### Release
 
 ```csharp
@@ -1202,6 +1257,45 @@ Sets the external surface of a player. If one was already set, it is replaced. U
 |---|---|
 | `surface` | The new external surface. |
 
+### SetBufferConfiguration
+
+```csharp
+protected void SetBufferConfiguration(int minBufferDurationInMs, int maxBufferDurationInMs, int targetBufferSize, bool prioritizeTimeOverSize);
+```
+
+Sets the whole buffer configuration at once. Nothing changes when the durations are not valid (a negative value, or a maximum lower than the minimum).
+
+> **Platform:** Android only.
+>
+> **Order:** Call it **before** [SetUpPlayer](#setupplayer).
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `minBufferDurationInMs` | The minimum buffer duration, in milliseconds. |
+| `maxBufferDurationInMs` | The maximum buffer duration, in milliseconds. |
+| `targetBufferSize` | The target buffer size, in bytes. `0` or less = default. |
+| `prioritizeTimeOverSize` | `true` to give priority to the buffer durations over the buffer size. |
+
+### SetFastStartBandwidthEstimate
+
+```csharp
+protected void SetFastStartBandwidthEstimate(bool enable);
+```
+
+Uses the first transfer sample as the bandwidth estimate before the bandwidth meter has measured enough data. The player then selects a measured track from the second chunk, instead of using the default estimate. It is off by default. It has no effect when an initial bitrate (`startingBitrate`) is set.
+
+> **Platform:** Android only.
+>
+> **Order:** Call it **before** [SetUpPlayer](#setupplayer).
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `enable` | `true` to use the first transfer sample as the bandwidth estimate. |
+
 ### SetLogLevel
 
 ```csharp
@@ -1300,6 +1394,44 @@ Sets the speed rate of the stream. The default is `1.0f`.
 |---|---|
 | `speed` | Must be greater than `0.0f` and at most `8.0f`. |
 
+### SetPrioritizeTimeOverBufferSize
+
+```csharp
+protected void SetPrioritizeTimeOverBufferSize(bool enable);
+```
+
+Sets whether the buffer duration limits have priority over the buffer size limit.
+
+> **Platform:** Android only.
+>
+> **Order:** Call it **before** [SetUpPlayer](#setupplayer).
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `enable` | `true` to give priority to the time over the size. |
+
+### SetQualityChangeDurationsInMs
+
+```csharp
+protected void SetQualityChangeDurationsInMs(int minDurationForQualityIncreaseMs, int maxDurationForQualityDecreaseMs, int minDurationToRetainAfterDiscardMs);
+```
+
+Sets how long the adaptive track selection waits before it changes the quality. A lower `minDurationForQualityIncreaseMs` makes the quality go up sooner after the playback starts. A higher `maxDurationForQualityDecreaseMs` makes the player lower the quality sooner. A lower `minDurationToRetainAfterDiscardMs` replaces the buffered low quality chunks sooner. A value of `0` means the default value. Nothing changes when a value is negative.
+
+> **Platform:** Android only.
+>
+> **Order:** Call it **before** [SetUpPlayer](#setupplayer).
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `minDurationForQualityIncreaseMs` | The minimum buffered duration, in milliseconds, that is needed to switch to a higher quality. `0` = default (10000). |
+| `maxDurationForQualityDecreaseMs` | The quality is only lowered when the buffered duration is below this value, in milliseconds. `0` = default (25000). |
+| `minDurationToRetainAfterDiscardMs` | When the quality can go up, the buffered lower quality chunks (up to 1279x719) that start after this duration from the playback position are discarded and downloaded again in the higher quality. A lower value makes the quality go up sooner, but downloads more data. It only has effect when the buffered duration is longer than this value, in milliseconds. `0` = default (25000). |
+
 ### SetStereoscopicRendering
 
 ```csharp
@@ -1309,6 +1441,24 @@ public void SetStereoscopicRendering(int playerIndex, HISPlayerStereoMode stereo
 Sets stereoscopic rendering for a stream that uses a RenderTexture, a Material or a RawImage.
 
 > **Note:** This is an **old API**. For **ExternalSurface**, use `XRLayerProperties.stereoMode`.
+
+### SetTargetBufferSize
+
+```csharp
+protected void SetTargetBufferSize(int targetBufferSize);
+```
+
+Sets the target buffer size in bytes. A value of `0` or less restores the default size.
+
+> **Platform:** Android only.
+>
+> **Order:** Call it **before** [SetUpPlayer](#setupplayer).
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `targetBufferSize` | The target buffer size, in bytes. |
 
 ### SetUpPlayer
 
@@ -1428,6 +1578,7 @@ Optional values for **AddVideoContent** and **ChangeVideoContent** (a struct).
 | `tokenKey` | `string` | The key of the DRM token of the URL. |
 | `tokenValue` | `string` | The value of the DRM token. |
 | `mimeType` | `HISPlayerMimeTypes` | The MIME type to use. |
+| `startingBitrate` | `int` | Initial bitrate in bits per second, for **ChangeVideoContent**. Only a value greater than 0 is applied, and then the player is recreated. Default: `0` (not used). Android only. |
 
 #### DRM_Token
 

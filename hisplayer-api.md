@@ -32,7 +32,7 @@ The following public APIs are provided by **HISPlayerManager**:
     * **public void SynchronizeCustomHTTPHeaders()**: Updates the internal custom HTTP header data after the **CustomHTTPHeaders** list was changed.
     * **public bool enableDRM**: Enables DRM for this stream. Set it to true before using the DRM overloads of **AddVideoContent** and **ChangeVideoContent**.
     * **public List \<AdsProperties\> adsProperties**: Properties for advertisements (not used on XR headsets).
-    * **public int startingBitrate**: Bitrate in bps with which the playback starts.
+    * **public int startingBitrate**: Initial bitrate in bps: the first track is chosen with a bitrate up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: 0 (not used). It is shown in the Inspector as **Initial Bitrate (Android, bps)**. Android only.
     * **public int manifestTimeout**: Timeout of the manifest request.
     * **public int segmentsTimeout**: Timeout of the segment requests.
     * **public StreamProperties()**: Constructor without parameters. The default values are the same as the ones of the constructor above.
@@ -82,6 +82,7 @@ The following public APIs are provided by **HISPlayerManager**:
     * **HISPLAYER_EVENT_VOLUME_CHANGE**
     * **HISPLAYER_EVENT_END_OF_PLAYLIST**
     * **HISPLAYER_EVENT_ON_TRACK_CHANGE**
+    * **HISPLAYER_EVENT_VIDEO_TRACK_CHANGE**
     * **HISPLAYER_EVENT_ON_STREAM_RELEASE**
     * **HISPLAYER_EVENT_TEXT_RENDER**
     * **HISPLAYER_EVENT_AUTO_TRANSITION**
@@ -182,6 +183,7 @@ The following public APIs are provided by **HISPlayerManager**:
    * **public string tokenKey**: The key of the token associated with the URL.
    * **public string tokenValue**: The value of the token associated with the key.
    * **public HISPlayerMimeTypes mimeType**: The MIME type to be used.
+   * **public int startingBitrate**: Initial bitrate in bps, used by **ChangeVideoContent**. Only a value greater than 0 is applied, and then the player is recreated. Default: 0 (not used). Android only.
 
 * **public class ExternalSubtitle**: Information for an external subtitle file:
     * **public string url**: URL of the subtitle file. WebVTT and SRT formats are supported. Files whose path ends in **.srt** are read as SRT, any other as WebVTT.
@@ -265,6 +267,29 @@ This event occurs whenever the internal video size of the current track changes.
    <tr>
     <td>param2</td>
     <td>Height of the video.</td>
+  </tr>
+</table>
+
+#### protected virtual void EventVideoTrackChange(HISPlayerEventInfo eventInfo)
+Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_VIDEO_TRACK_CHANGE** is triggered.
+This event occurs whenever the video track that is playing changes, for example when ABR switches to another quality. Unlike **EventVideoSizeChange**, it is also triggered between tracks that have the same resolution. Android only.
+
+<table>
+  <tr>
+    <th>Name</th>
+    <th>Description</th>
+  </tr>
+  <tr>
+    <td>param1</td>
+    <td>Width of the video.</td>
+  </tr>
+   <tr>
+    <td>param2</td>
+    <td>Height of the video.</td>
+  </tr>
+   <tr>
+    <td>param3</td>
+    <td>Bitrate in bps (same value as <b>HISPlayerTrack.bitrate</b>). A float is exact up to 16,777,216: the exact value is in <b>stringInfo</b>.</td>
   </tr>
 </table>
 
@@ -490,11 +515,14 @@ Change the video’s URL  of a certain player. The next playback will start paus
 #### void ChangeVideoContent(int playerIndex, string url)
 Change the video’s URL of a certain player given a new URL. The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The parameter **url** is the link to the new video. Please, make sure the new URL is correctly written. This function supports local file paths. This function will replace the Playlist with the new URL.
 
-#### void ChangeVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType)
-Change the video’s URL of a certain player given a new URL. The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The parameter **url** is the link to the new video. Please, make sure the new URL is correctly written. This function supports local file paths. This function will replace the Playlist with the new URL. The **mimeType** indicates which MIME type will be used for the new url.
+#### void ChangeVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType, int startingBitrate = 0)
+Change the video’s URL of a certain player given a new URL. The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The parameter **url** is the link to the new video. Please, make sure the new URL is correctly written. This function supports local file paths. This function will replace the Playlist with the new URL. The **mimeType** indicates which MIME type will be used for the new url. The optional **startingBitrate** is the initial bitrate in bps: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: 0 (not used). Android only.
 
-#### void ChangeVideoContent(int playerIndex, string url, string keyServerURI, string tokenKey = "", string tokenValue = "", HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION)
-Change the video’s URL of a certain player given a new URL with DRM protection (tokenKey and tokenValue are optional parameters). The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The parameter **url** is the link to the new video. The **keyServerURI** is the license key associated with the URL. Please, make sure the parameters are correctly written. This function supports local file paths. This function will replace the Playlist with the new element. The **mimeType** parameter is optional and indicates which MIME type will be used for the new url.
+#### void ChangeVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType, ExternalSubtitleList extSubtitles, int startingBitrate = 0)
+Change the video’s URL of a certain player given a new URL, with external subtitles and an optional initial bitrate. With **startingBitrate** = 0 it works like the overload with a **mimeType**. The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**. The **extSubtitles** are the external subtitles of the URL (null for none). This function will replace the Playlist with the new URL. The optional **startingBitrate** is the initial bitrate in bps: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: 0 (not used). Android only.
+
+#### void ChangeVideoContent(int playerIndex, string url, string keyServerURI, string tokenKey = "", string tokenValue = "", HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION, int startingBitrate = 0)
+Change the video’s URL of a certain player given a new URL with DRM protection (tokenKey and tokenValue are optional parameters). The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The parameter **url** is the link to the new video. The **keyServerURI** is the license key associated with the URL. Please, make sure the parameters are correctly written. This function supports local file paths. This function will replace the Playlist with the new element. The **mimeType** parameter is optional and indicates which MIME type will be used for the new url. The optional **startingBitrate** is the initial bitrate in bps: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: 0 (not used). Android only.
 
 #### void ChangeVideoContent(int playerIndex, string url, VideoSourceOptions options = default)
 Change the video’s URL of a certain player given a new URL with **VideoSourceOptions** which contains optional parameters. The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The parameter **url** is the link to the new video. The **VideoSourceOptions** contains the following optional parameters:
@@ -504,6 +532,7 @@ Change the video’s URL of a certain player given a new URL with **VideoSourceO
    * **public string tokenKey**: The key of the token associated with the URL.
    * **public string tokenValue**: The value of the token associated with the key.
    * **public HISPlayerMimeTypes mimeType**: The MIME type to be used.
+   * **public int startingBitrate**: Initial bitrate in bps: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: 0 (not used). Android only.
 
 Usage example: 
 ```csharp
@@ -514,8 +543,8 @@ subtitles.Add("https://.../subtitles_es.srt", "es");
 ChangeVideoContent(playerIndex, "https://...", new VideoSourceOptions { ExternalSubtitles = subtitles, keyServerURI = "https://..."})
 ```
 
-#### void ChangeVideoContent(int playerIndex, string url, HTTPHeaderList httpHeaderList)
-Change the video's URL of a certain player given a new URL including custom HTTP headers. The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The parameter **url** is the link to the new video. Please, make sure the new URL is correctly written. This function supports local file paths. This function will replace the Playlist with the new URL. The **httpHeaderList** contains the custom HTTP headers that will be attached to the requests for this content.
+#### void ChangeVideoContent(int playerIndex, string url, HTTPHeaderList httpHeaderList, int startingBitrate = 0)
+Change the video's URL of a certain player given a new URL including custom HTTP headers. The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The parameter **url** is the link to the new video. Please, make sure the new URL is correctly written. This function supports local file paths. This function will replace the Playlist with the new URL. The **httpHeaderList** contains the custom HTTP headers that will be attached to the requests for this content. The optional **startingBitrate** is the initial bitrate in bps: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: 0 (not used). Android only.
 
 #### void RemoveVideoContent(int playerIndex, int urlIndex)
 Remove content from a certain player. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.  The **urlIndex** is associated with the index of the element in the list of URLs.
@@ -594,6 +623,21 @@ Select a certain track of a certain stream to be used as the main track. This ac
 
 #### int GetNetworkBandwidth()
 Returns the current network bandwidth. This value is an estimation in kbps.
+
+#### int GetCurrentVideoBitrate(int playerIndex)
+Returns the bitrate in bps of the video track that is playing (same value as **HISPlayerTrack.bitrate**). It tells apart the tracks that have the same resolution and follows the ABR track switches. Use **EventVideoTrackChange** to know when it changes. Returns -1 if it is not known or not supported. Android only.
+
+#### void SetFastStartBandwidthEstimate(bool enable)
+Uses the first transfer sample as the bandwidth estimate before the bandwidth meter has measured enough data, so the player selects a measured track from the second chunk instead of using the default estimate. Disabled by default. It has no effect when **startingBitrate** is set. Call it before **SetUpPlayer**. Android only.
+
+#### void ResetBandwidthEstimate()
+Discards the bandwidth measured by previous playbacks, so the next playback starts from the initial estimate. The bandwidth meter is shared by all the players of the app, so a previous playback otherwise affects the track selected at the start of the next one. Call it while no content is loading. Android only.
+
+#### void SetQualityChangeDurationsInMs(int minDurationForQualityIncreaseMs, int maxDurationForQualityDecreaseMs, int minDurationToRetainAfterDiscardMs)
+Sets how long the adaptive track selection waits before changing the quality, in milliseconds. A lower **minDurationForQualityIncreaseMs** makes the quality go up sooner after the playback starts, and a higher **maxDurationForQualityDecreaseMs** makes the player lower the quality sooner. A lower **minDurationToRetainAfterDiscardMs** replaces the buffered low quality chunks sooner. A value of 0 means the default value. Nothing changes when a value is negative. Call it before **SetUpPlayer**. Android only.
+   * **minDurationForQualityIncreaseMs**: Minimum buffered duration, in milliseconds, required to switch to a higher quality. 0 = default (10000).
+   * **maxDurationForQualityDecreaseMs**: The quality is only lowered when the buffered duration is below this value, in milliseconds. 0 = default (25000).
+   * **minDurationToRetainAfterDiscardMs**: When the quality can go up, the buffered lower quality chunks (up to 1279x719) that start after this duration from the playback position are discarded and downloaded again in the higher quality. A lower value makes the quality go up sooner but downloads more data. It only has effect when the buffered duration is longer than this value, in milliseconds. 0 = default (25000).
    
 #### HISPlayerAudioTrack[] GetAudioTrackList(int playerIndex)
 Provide information about all the audio tracks of a certain stream. The playerIndex is associated with the index of the element of Multi Stream Properties, e.g. the index 0 is the element 0 in the list.
@@ -668,6 +712,15 @@ Returns True if the content of the player is live content. The **playerIndex** i
 #### void SetMaxBufferDurationInMs(int maxBufferDurationInMs)
 #### void SetPlaybackBufferInMs(int playbackBufferInMs)
 Buffer settings of the players, in milliseconds.
+
+#### void SetTargetBufferSize(int targetBufferSize)
+Sets the target buffer size in bytes. A value of 0 or less restores the default size. Call it before **SetUpPlayer**. Android only.
+
+#### void SetPrioritizeTimeOverBufferSize(bool enable)
+Sets whether the buffer duration limits have priority over the buffer size limit. Call it before **SetUpPlayer**. Android only.
+
+#### void SetBufferConfiguration(int minBufferDurationInMs, int maxBufferDurationInMs, int targetBufferSize, bool prioritizeTimeOverSize)
+Sets the whole buffer configuration at once. Nothing changes when the durations are not valid (negative, or the maximum lower than the minimum). The **targetBufferSize** is in bytes (0 or less = default). Call it before **SetUpPlayer**. Android only.
 
 #### void SetDecodedFrameBufferEnabled(bool enabled, int playerIndex = 0)
 #### Task&lt;Texture2D&gt; GetDecodedFrameAtTimestamp(int msec, bool deletePreviousFrames = true)

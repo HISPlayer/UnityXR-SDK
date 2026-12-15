@@ -15,6 +15,8 @@ Getting started with HISPlayer consists of implementing the following steps:
    
     2.1 Import HISPlayer OpenXR Sample
 
+You can also use the [AI Skills](./ai-skills.md) of the SDK package to help an AI coding assistant with these steps.
+
 ## 1.1 Import Unity Packages
 
 You must install a set of specific packages to ensure OpenXR and the VR interactions work correctly.
@@ -250,6 +252,11 @@ Refer to [**Stereoscopic Video**](./stereoscopic.md).
 
 ### Download Video for Offline Playback
 Refer to [**Download Video Content**](./download_content.md).
+
+## Use AI Skills (Optional)
+The SDK package includes **AI skills**: files that help an AI coding assistant set up the SDK, add a player to your scene, build for your headset and fix common problems. You can use them while you follow this guide, for example to import the packages, configure OpenXR or add a video player. They are optional: you can delete the folder, and playback does not need them.
+
+The files are in `Packages/com.hisplayer.hisplayersdk/AI/`. To start, ask your assistant to read `Skills/hisplayer-xr-setup/SKILL.md`. For how to use them, see [**AI Skills**](./ai-skills.md).
 
 ## More Information, Features and APIs
 For more information about the supported features and APIs, please refer to the following [**HISPlayer API**](/hisplayer-api.md).
