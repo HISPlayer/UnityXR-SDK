@@ -34,7 +34,7 @@ Retrieves the PCM audio data for each channel as an array of floats. The channel
 
 <br>*Note: The channel format differs depending on the source audio stream's channel count and speaker mode. Please refer to [AudioSource channel mapping](#audiosource-channel-mapping).*
 
-Please use this API when **UnityAudio** is set to true. Android only.
+Please use this API when **UnityAudio** is set to true.
 
 #### void FillAudioData(int playerIndex, float[] audioData, int inputChannelIndex, List&lt;int&gt; speakerChannelIndexes)
 Fills the provided audio buffer with new PCM audio data.

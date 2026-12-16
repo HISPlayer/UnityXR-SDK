@@ -8,6 +8,7 @@
 - [**Added**] **GetCurrentVideoBitrate(int playerIndex)** API and **HISPLAYER_EVENT_VIDEO_TRACK_CHANGE** event (**EventVideoTrackChange**) to know the bitrate of the video track that is playing and when ABR changes it.
 - [**Added**] **startingBitrate** parameter in the **ChangeVideoContent** APIs and in **VideoSourceOptions**, and a **ChangeVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType, ExternalSubtitleList extSubtitles, int startingBitrate = 0)** API.
 - [**Added**] **startingBitrate** property in **StreamProperties**.
+- [**Added**] Include AI Skills in SDK package
 
 ### Version 6.3.0
 ##### November 27, 2026
