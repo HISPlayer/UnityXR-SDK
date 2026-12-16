@@ -2,11 +2,11 @@
 
 ### Version 6.4.0
 ##### December XX, 2026
-- [**Added**] **SetBufferConfiguration(int minBufferDurationInMs, int maxBufferDurationInMs, int targetBufferSize, bool prioritizeTimeOverSize)**, **SetTargetBufferSize(int targetBufferSize)** and **SetPrioritizeTimeOverBufferSize(bool enable)** APIs for the buffer configuration (Android).
-- [**Added**] **SetQualityChangeDurationsInMs(int minDurationForQualityIncreaseMs, int maxDurationForQualityDecreaseMs, int minDurationToRetainAfterDiscardMs)** API to control how long ABR waits before it changes the quality (Android).
-- [**Added**] **SetFastStartBandwidthEstimate(bool enable)** and **ResetBandwidthEstimate()** APIs for the initial bandwidth estimate (Android).
-- [**Added**] **GetCurrentVideoBitrate(int playerIndex)** API and **HISPLAYER_EVENT_VIDEO_TRACK_CHANGE** event (**EventVideoTrackChange**) to know the bitrate of the video track that is playing and when ABR changes it (Android).
-- [**Added**] **startingBitrate** parameter in the **ChangeVideoContent** APIs and in **VideoSourceOptions**, and a **ChangeVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType, ExternalSubtitleList extSubtitles, int startingBitrate = 0)** API (Android).
+- [**Added**] **SetBufferConfiguration(int minBufferDurationInMs, int maxBufferDurationInMs, int targetBufferSize, bool prioritizeTimeOverSize)**, **SetTargetBufferSize(int targetBufferSize)** and **SetPrioritizeTimeOverBufferSize(bool enable)** APIs for the buffer configuration.
+- [**Added**] **SetQualityChangeDurationsInMs(int minDurationForQualityIncreaseMs, int maxDurationForQualityDecreaseMs, int minDurationToRetainAfterDiscardMs)** API to control how long ABR waits before it changes the quality.
+- [**Added**] **SetFastStartBandwidthEstimate(bool enable)** and **ResetBandwidthEstimate()** APIs for the initial bandwidth estimate.
+- [**Added**] **GetCurrentVideoBitrate(int playerIndex)** API and **HISPLAYER_EVENT_VIDEO_TRACK_CHANGE** event (**EventVideoTrackChange**) to know the bitrate of the video track that is playing and when ABR changes it.
+- [**Added**] **startingBitrate** parameter in the **ChangeVideoContent** APIs and in **VideoSourceOptions**, and a **ChangeVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType, ExternalSubtitleList extSubtitles, int startingBitrate = 0)** API.
 - [**Added**] **startingBitrate** property in **StreamProperties**.
 
 ### Version 6.3.0

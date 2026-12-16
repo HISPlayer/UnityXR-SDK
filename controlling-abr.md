@@ -31,7 +31,7 @@ To disable ABR without selecting a track, you can also use [**DisableABR(int pla
 If you need to re-enable ABR after disabling it, call [**EnableABR(int playerIndex)**](./hisplayer-api.md#void-enableabrint-playerindex). You can also set the minimum and maximum bitrate values by calling [SetMinBitrate(int playerIndex, int bitrate)](./hisplayer-api.md#void-setminbitrateint-playerindex-int-bitrate) and [SetMaxBitrate(int playerIndex, int bitrate)](./hisplayer-api.md#void-setmaxbitrateint-playerindex-int-bitrate) . 
 Please refer to the previous section :  [ABR with Maximum and Minimum Resolution](controlling-abr.md#abr-with-maximum-and-minimum-resolution)
 
-## Tuning ABR (Android)
+## Tuning ABR
 
 These APIs are only available on Android. Call the ones marked *before SetUpPlayer* before [SetUpPlayer](./hisplayer-api.md#void-setupplayer).
 
@@ -44,7 +44,7 @@ These APIs are only available on Android. Call the ones marked *before SetUpPlay
 |Know the bitrate that is playing|[**GetCurrentVideoBitrate(int playerIndex)**](./hisplayer-api.md#int-getcurrentvideobitrateint-playerindex)|
 |Know when ABR changes the video track, even between tracks with the same resolution|**EventVideoTrackChange** (**HISPLAYER_EVENT_VIDEO_TRACK_CHANGE**)|
 
-## Buffer configuration (Android)
+## Buffer configuration
 
 Call these APIs before [SetUpPlayer](./hisplayer-api.md#void-setupplayer). All values are optional: if you do not call them, the default buffer is used.
 

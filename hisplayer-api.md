@@ -1,787 +1,1940 @@
 # HISPlayer API
 
-## Public API
-The following public APIs are provided by **HISPlayerManager**:
+This page describes the public API of the HISPlayer Unity XR SDK. It has two classes:
 
-* **public string licenseKey**: License key for making the SDK works. License key is not required for Unity Editor usage.
+* [**HISPlayerManager**](#hisplayermanager-api): playback, tracks, captions, audio, DRM and rendering.
+* [**HISPlayerDownloadManager**](#hisplayerdownloadmanager-api): offline download.
 
-* **public List <StreamProperties> multiStreamProperties**: List of properties for multi stream. Please, don't modify this list directly, use the **AddStream** or **RemoveStream** functions instead.
-  
-* **public class StreamProperties**:
-    * **public StreamProperties(bool isLoopPlaybackEnabled = true, bool isAutoTransitionEnabled = false, bool isUnityAudioEnabled = false, HISPlayerAmbisonicAudio ambisonic = HISPlayerAmbisonicAudio.NONE)**: Constructor of the class. The received parameters will set the value of **LoopPlayback**, **AutoTransition**, **UnityAudio** and **AmbisonicAudio** properties respectively. 
-    * **public HISPlayerRenderMode renderMode**: Type of texture for rendering. **HISPlayerRenderMode.NONE** by default.
-    * **public Material material**: Reference to the Unity Material.
-    * **public RawImage rawImage**: Reference to the Unity Raw Image.
-    * **public RenderTexture renderTexture**: Reference to the Unity Render Texture.
-    * **public IntPtr externalSurface**: Reference to the external surface object.
-    * **public XRLayerProperties xrLayer**: Property for **ExternalSurface** render mode on an XR device when OpenXR composition layer is used to render the video.
-    * **public List \<string\> url**: List of the URLs for the stream.
-    * **public List \<HISPlayerMimeTypes\> urlMimeTypes**: List of the HISPlayerMimeTypes attached to each URL from the url list.
-    * **public List \<ExternalSubtitleList\> ExternalSubtitles (Read-only)**: List of the external subtitles attached to each URL from the url list, one **ExternalSubtitleList** per URL. Each subtitle is added as a caption track with its language: it appears in **GetCaptionTrackList** and can be selected with **SelectCaptionTrack**. Only supported on Android. The property has no setter: add to the returned list instead of assigning a new list.
-    * **public bool autoPlay**: If true, the players will start playing automatically after set-up.
-    * **public bool EnableRendering**: Determines if the stream will be rendered or not. The value can change in every moment for toggling between render or non-render mode. If true, the player will be rendered. It only can change in runtime.
-    * **public bool FlipTextureVertically**: Flip the texture of the stream vertically. This applies for Material, RenderTexture and RawImage. This value should be called before **SetUpPlayer**  or **AddStream** functions. Only supported on Android.
-    * **public bool LoopPlayback (Read-only)**: Loop the current playback. It's true by default. To modify this value, please, use the Editor or the constructor **StreamProperties(isLoopPlaybackEnabled, isAutoTransitionEnabled, isUnityAudioEnabled, ambisonic)**.
-    * **public bool AutoTransition (Read-only)**: Change the playback to the next video in the playlist. This action won't have effect when loopPlayback is true. It's false by default. To modify this value, please use the Editor or the constructor **StreamProperties(isLoopPlaybackEnabled, isAutoTransitionEnabled, isUnityAudioEnabled, ambisonic)**.
-    * **public bool UnityAudio (Read-only)**: Retrieves the audio data that can be connected to Unity AudioSource through OnAudioFilterRead() instead of direct device speaker output. Calling SetVolume API to control the audio volume will not work, please control the corresponding Unity Audio Source volume instead. It's false by default. To modify this value, please use the Editor or the constructor **StreamProperties(isLoopPlaybackEnabled, isAutoTransitionEnabled, isUnityAudioEnabled, ambisonic)**.
-    * **public HISPlayerAmbisonicAudio AmbisonicAudio (Read-only)**: Ambisonics audio supporting ambiX format from first order to 3rd order, and TBE format. Enabling Ambisonic will disable Unity Audio. It's set to None or disabled by default. To modify this value, please use the Editor.
-    * **public List \<string\> keyServerURI**: List of the DRM license key for each URL.
-    * **public List \<DRM_Token\> DRMTokens**: List of the DRM tokens for each URL.   
-    * **public List \<HTTPHeaderList\> CustomHTTPHeaders (Read-only)**: List of the custom HTTP headers attached to each URL from the url list, one **HTTPHeaderList** per URL. See [Custom HTTP Headers](/custom-http-headers.md) for more details. The property has no setter: add to the returned list instead of assigning a new list.
-    * **public bool EnableCustomHTTPHeaders (Read-only)**: True if custom HTTP headers are enabled for this stream. It is set in the Editor.
-    * **public void SynchronizeCustomHTTPHeaders()**: Updates the internal custom HTTP header data after the **CustomHTTPHeaders** list was changed.
-    * **public bool enableDRM**: Enables DRM for this stream. Set it to true before using the DRM overloads of **AddVideoContent** and **ChangeVideoContent**.
-    * **public List \<AdsProperties\> adsProperties**: Properties for advertisements (not used on XR headsets).
-    * **public int startingBitrate**: Initial bitrate in bps: the first track is chosen with a bitrate up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: 0 (not used). It is shown in the Inspector as **Initial Bitrate (Android, bps)**. Android only.
-    * **public int manifestTimeout**: Timeout of the manifest request.
-    * **public int segmentsTimeout**: Timeout of the segment requests.
-    * **public StreamProperties()**: Constructor without parameters. The default values are the same as the ones of the constructor above.
+| I want to... | Go to |
+|---|---|
+| Write my first player script | [Quick start](#quick-start) |
+| Understand how to call the API | [How to use the API](#how-to-use-the-api) |
+| Set up streams in the Inspector or in code | [Stream settings](#stream-settings) |
+| Find a function (all of them, by task) | [Summary](#summary) |
+| React to events and errors | [Events](#events), [Errors](#errors) |
+| Look up a type or an enum | [Types and enums](#types-and-enums) |
+| Download content for offline playback | [HISPlayerDownloadManager](#hisplayerdownloadmanager-api) |
 
-* **public struct DRM_Token**: Information for the DRM token:
-    * **public string tokenKey**: Key of the token associated with the URL.
-    * **public string tokenValue**: Value of the token associated with the key.
+---
 
-* **public enum HISPlayerRenderMode**: Type of texture for rendering:
-    * **RenderTexture**
-    * **Material**
-    * **RawImage**
-    * **NONE**
-    * **ExternalSurface**
+# HISPlayerManager API
 
-* **public class XRLayerProperties**: Property for **ExternalSurface** render mode on an XR device when OpenXR composition layer is used to render the video:
-    * **public GameObject videoScreen**: Attach the Unity GameObject (an empty one is enough) where video will be rendered. Its Transform sets the position, rotation and scale of the video (Platforms: Android OpenXR).
-    * **public int order**: Order of the rendered video relative to the whole Unity scene: 1 or higher will render the video over everything the camera renders. -1 or lower will render the video behind everything. Never put 0 which is the order of Unity's own Default Scene Layer. Set unique value across multiple streams to avoid multiple video rendering order conflict. Stereo layer takes two orders - this one and the next. (Platforms: Android OpenXR)
-    * **public HISPlayerXRLayerProjection projection**: Select the projection type. Quad is a flat/rectilinear screen placed by the VideoScreen above. Equirect360 and Equirect180 wrap it around the viewer for 360/180° video. (Platforms: Android OpenXR)
-    * **public HISPlayerStereoMode stereoMode**: Select stereoscopic mode. None for Monoscopic video. Left Right or Top Bottom for stereoscopic video. A stereo layer occupies two composition orders - the one above and the next one up. (Platforms: Android OpenXR)
-    * **public bool matchVideoAspect**: Match the render surface quad to the video's aspect ratio. For example a 21:9 film is not stretched to fill a 16:9 quad. The quad never grows past the VideoScreen's scale. For Quad projection only. (Platforms: Android OpenXR)
-    * **public float radius**: Radius in metres of the equirect sphere. 0 is default for 360 video to make it infinite. For Equirect360 and Equirect180 projection only. (Platforms: Android OpenXR)   
+**Package:** `HISPlayerAPI` (SDK package `com.hisplayer.hisplayersdk`)
 
-* **public enum HISPlayerXRLayerProjection**: Type of layer projection for external surface rendering:
-    * **Quad**: Use this for flat/rectilinear video.
-    * **Equirect360**: Use this for 360° video.
-    * **Equirect180**: Use this for 180° video
-
-* **public enum HISPlayerStereoMode**: Type of stereoscopic mode for external surface rendering:
-    * **None**
-    * **LeftRight**
-    * **TopBottom**
-
-* **public enum HISPlayerMimeTypes**: The list of the supported MIME Types:
-   * **URL_EXTENSION**: The MIME type will be extracted from the URL extension
-   * **HLS**: The "application/x-mpegURL" MIME type will be used
-   * **DASH**: The "application/dash+xml" MIME type will be used. Not supported for iOS and macOS      
-
-* **public enum HISPlayerEvent**: The list of events provided by HISPlayer SDK. The events can be used with the virtual functions in the next section:
-    * **HISPLAYER_EVENT_PLAYBACK_READY**
-    * **HISPLAYER_EVENT_PLAYLIST_CHANGE**
-    * **HISPLAYER_EVENT_VIDEO_SIZE_CHANGE**
-    * **HISPLAYER_EVENT_PLAYBACK_PLAY**
-    * **HISPLAYER_EVENT_PLAYBACK_PAUSE**
-    * **HISPLAYER_EVENT_PLAYBACK_STOP**
-    * **HISPLAYER_EVENT_PLAYBACK_SEEK**
-    * **HISPLAYER_EVENT_VOLUME_CHANGE**
-    * **HISPLAYER_EVENT_END_OF_PLAYLIST**
-    * **HISPLAYER_EVENT_ON_TRACK_CHANGE**
-    * **HISPLAYER_EVENT_VIDEO_TRACK_CHANGE**
-    * **HISPLAYER_EVENT_ON_STREAM_RELEASE**
-    * **HISPLAYER_EVENT_TEXT_RENDER**
-    * **HISPLAYER_EVENT_AUTO_TRANSITION**
-    * **HISPLAYER_EVENT_PLAYBACK_BUFFERING**
-    * **HISPLAYER_EVENT_NETWORK_CONNECTED**
-    * **HISPLAYER_EVENT_END_OF_CONTENT**
-    * **HISPLAYER_EVENT_TIMELINE_UPDATED**
-    * **HISPLAYER_EVENT_AD_BLOCK_STARTED** (not used on XR headsets)
-    * **HISPLAYER_EVENT_AD_BLOCK_END** (not used on XR headsets)
-    * **HISPLAYER_EVENT_AD_STARTED** (not used on XR headsets)
-    * **HISPLAYER_EVENT_AD_STOPPED** (not used on XR headsets)
-    * **HISPLAYER_EVENT_AD_PODS_INFO** (not used on XR headsets)
-    * **HISPLAYER_EVENT_ID3_METADATA** (not used on XR headsets)
-
-* **public enum HISPlayerError**: The list of errors provided by HISPlayer SDK. The errors can be used with the virtual functions in the next section:
-   * **HISPLAYER_ERROR_LICENSE_EXPIRED** = 0 (no function on this)
-   * **HISPLAYER_ERROR_NOT_VALID_APPID** = 1 (no function on this)
-   * **HISPLAYER_ERROR_GENERAL_LICENSE_ERROR** = 2 (no function on this)
-   * **HISPLAYER_ERROR_ANDROID_API_NOT_SUPPORTED** = 3 (no function on this)
-   * **HISPLAYER_ERROR_IOS_API_NOT_REGISTERED** = 4 (no function on this)
-   * **HISPLAYER_ERROR_LICENSE_DISABLED** = 5 (no function on this)
-   * **HISPLAYER_ERROR_BAD_REQUEST_MALFORMED** = 6 (no function on this)
-   * **HISPLAYER_ERROR_NOT_VALID_DEVICE** = 8 (no function on this)
-   * **HISPLAYER_ERROR_IMPRESSIONS_LIMIT_REACHED** = 12 (no function on this)
-   * **HISPLAYER_ERROR_PLAYBACK_DURATION_LIMIT_REACHED** = 13 (no function on this)
-   * **HISPLAYER_ERROR_PLATFORM_NOT_REGISTERED** = 18 (no function on this)
-   * **HISPLAYER_ERROR_LICENSE_SERVICE_ERROR** = 19 (no function on this)
-   * **HISPLAYER_ERROR_NETWORK_FAILED** = 11
-
- * **public enum LogLevel**: The current logging level to filter which log messages are output.
-   * **DEBUG** (Level 0): Logs messages useful for debugging and troubleshooting purposes, typically only visible during development.
-   * **INFO** (Level 1): Provides general informational messages about the application’s execution.
-   * **WARNING** (Level 2): Indicates potential issues or situations that may require attention.
-   * **ERROR** (Level 3): Indicates critical errors that may prevent the application from functioning correctly.
-   * **NONE** (Level 4): No log messages will appear.
-
- * **public enum HISPlayerAmbisonicAudio**: Type of ambisonics audio format:
-   * **NONE**: No ambisonics audio
-   * **AMBIX_4Channels**: 4 channels of first order ambiX
-   * **AMBIX_4Channels_2HeadLockedChannels**: 4 channels of first order ambiX with 2 channels of head-locked audio
-   * **AMBIX_9Channels**: 9 channels of second order ambiX
-   * **AMBIX_9Channels_2HeadLockedChannels**: 9 channels of second order ambiX with 2 channels of head-locked audio
-   * **AMBIX_16Channels**: 16 channels of third order ambiX
-   * **AMBIX_16Channels_2HeadLockedChannels**: 16 channels of third order ambiX with 2 channels of head-locked audio
-   * **TBE_4Channels**: 4 channels of hybrid TBE ambisonics
-   * **TBE_4Channels_2HeadLockedChannels**: 4 channels of hybrid TBE ambisonics and 2 channels of head-locked stereo audio
-   * **TBE_6Channels**: 6 channels of hybrid TBE ambisonics
-   * **TBE_6Channels_2HeadLockedChannels**: 6 channels of hybrid TBE ambisonics and 2 channels of head-locked stereo audio
-   * **TBE_8Channels**: 8 channels of hybrid TBE ambisonics
-   * **TBE_8Channels_2HeadLockedChannels**: 8 channels of hybrid TBE ambisonics and 2 channels of head-locked stereo audio
-
-* **public struct HISPlayerEventInfo**: The information of the triggered event.
-   * **public HISPlayerEvent eventType**: The type of the event triggered.
-   * **public int playerIndex**: The index of the player where the event is triggered.
-   * **public float param1**: This will have different meanings depending on the event. If there is no information about the parameter, it will have the default value -1.
-   * **public float param2**: This will have different meanings depending on the event. If there is no information about the parameter, it will have the default value -1.
-   * **public float param3**: This will have different meanings depending on the event. If there is no information about the parameter, it will have the default value -1.
-   * **public float param4**: This will have different meanings depending on the event. If there is no information about the parameter, it will have the default value -1.
-   * **public string stringInfo**: Log information about the event.
-
-* **public struct HISPlayerErrorInfo**: The information of the triggered error.
-   * **public HISPlayerError errorType**: The type of the error triggered.
-   * **public int playerIndex**: The index of the player where the error is triggered.
-   * **public float param1**: This will have different meanings depending on the error. If there is no information about the parameter, it will have the default value -1.
-   * **public string stringInfo**: Log information about the error.
-
-* **public struct HISPlayerTrack**:
-   * **public string id**: Id of the track.
-   * **public int bitrate**: Bitrate of the track in bits per second.
-   * **public int width**: Width of the track.
-   * **public int height**: Height of the track.
-   * **public float framerate**: Framerate of the track in frames per second.
-
-* **public struct HISPlayerAudioTrack**:
-   * **public string id**: ID of the audio track.
-   * **public string language**: Language of the audio.
-
-* **public struct HISPlayerCaptionTrack**:
-   * **public string id**: ID of the caption.
-   * **public string language**: Language of the caption.
- 
-* **public enum HISPlayerCaptionAlignment**:
-   * **LEFT**
-   * **RIGHT**
-   * **CENTER**
- 
-* **public struct HISPlayerCaptionElement**: The information of the triggered event turns into caption’s format.
-   * **public int playerIndex**: The index of the player where the event is triggered.
-   * **public string caption**: The next generated caption text.
-   * **public float position**: The horizontal position of the text along the inline (left-right) axis, as a 0.0–1.0 fraction of the display.
-   * **public HISPlayerCaptionAlignment alignment**: The information of how text is aligned within the cue box (left, right, center)
-   * **public float line**: The vertical position of the text cue box, interpreted as either a 0.0–1.0 fraction.
- 
-* **public struct VideoSourceOptions**: The information of optional parameters for **AddVideoContent** and **ChangeVideoContent** APIs.
-   * **public ExternalSubtitleList ExternalSubtitles**: The external subtitles of the URL. Each subtitle is added as a caption track with its language: it appears in **GetCaptionTrackList** and can be selected with **SelectCaptionTrack**. Only supported on Android.
-   * **public HTTPHeaderList HTTPHeadersList**: The custom HTTP headers to be sent with the requests for the URL.
-   * **public string keyServerURI**: The DRM license key for each URL.
-   * **public string tokenKey**: The key of the token associated with the URL.
-   * **public string tokenValue**: The value of the token associated with the key.
-   * **public HISPlayerMimeTypes mimeType**: The MIME type to be used.
-   * **public int startingBitrate**: Initial bitrate in bps, used by **ChangeVideoContent**. Only a value greater than 0 is applied, and then the player is recreated. Default: 0 (not used). Android only.
-
-* **public class ExternalSubtitle**: Information for an external subtitle file:
-    * **public string url**: URL of the subtitle file. WebVTT and SRT formats are supported. Files whose path ends in **.srt** are read as SRT, any other as WebVTT.
-    * **public string language**: Language of the subtitle as an ISO 639-1 code, e.g. "en" or "es". This is the language reported by **GetCaptionTrackList**. It is required, and each subtitle of the same URL must have a different language, since caption tracks are selected by language.
-
-* **public class ExternalSubtitleList**: Wrapper class for the list of external subtitles of a URL.
-    * **public List \<ExternalSubtitle\> subtitles**: List of external subtitles.
-    * **public int Count (Read-only)**: Number of external subtitles.
-    * **public void Add(string url, string language)**: Adds a new external subtitle given a **url** and a **language**.
-    * **public void Add(ExternalSubtitle subtitle)**: Adds an existing **ExternalSubtitle**.
-    * **public bool Remove(ExternalSubtitle subtitle)**: Removes a specific **ExternalSubtitle**. Returns true if the subtitle was removed.
-    * **public void Clear()**: Removes all external subtitles.
-
-* **public class HTTPHeader**: Information for a custom HTTP header:
-    * **public string key**: Key of the HTTP header.
-    * **public string value**: Value of the HTTP header.
-
-* **public class HTTPHeaderList**: Wrapper class for a list of custom HTTP headers.
-    * **public List \<HTTPHeader\> headers**: List of HTTP headers.
-    * **public int Count (Read-only)**: Number of HTTP headers.
-    * **public void Add(string key, string value)**: Adds a new HTTP header given a **key** and a **value**.
-    * **public void Add(HTTPHeader header)**: Adds an existing **HTTPHeader**.
-    * **public bool Remove(string key)**: Removes the first header matching the given **key**. Returns true if a header was removed.
-    * **public bool Remove(HTTPHeader header)**: Removes a specific **HTTPHeader**. Returns true if the header was removed.
-    * **public void Clear()**: Removes all HTTP headers.
-    * **public bool Contains(string key)**: Returns true if a header with the given **key** exists.
-    * **public string Get(string key)**: Returns the value of the header matching the given **key**, or null if it does not exist.
-
-## Functions
-The following functions are provided by **HISPlayerManager**. Most of them are `protected`, so it’s necessary to create a custom script which inherits from **HISPlayerManager**. A function that is `public` can also be called from other scripts: FillAudioData, GetAudioCount, GetAudioData, GetAudioID, GetAudioLanguage, GetAudioSessionId, GetAudioTrackList, SelectAudioTrack, GetCaptionID, GetCaptionLanguage, GetCaptionsCount, GetCaptionTrackList, SelectCaptionTrack, GetAvailableCodecs, GetWidevineSecurityLevel, SetLogLevel, SetExternalSurface, ReleaseExternalSurface, EnableSurfaceCopy, DisableSurfaceCopy and SetStereoscopicRendering.
-
-### Virtual functions - These functions can be overridden
-
-#### protected virtual void Awake()
-MonoBehaviour function which will be called from the beginning of the scene. It can be overridden but to make the system work it’s necessary to call **base.Awake()** into the overridden function.
-
-#### protected virtual void EventPlaybackReady(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_PLAYBACK_READY** is triggered.
-This event occurs when the current playback of a stream is ready to be used.
-Calling functions such as GetTracks before this event is triggered will provide null information.
-
-<table>
-  <tr>
-    <th>Name</th>
-    <th>Description</th>
-  </tr>
-  <tr>
-    <td>param1</td>
-    <td>Number of tracks of the playback.</td>
-  </tr>
-</table>
-
-#### protected virtual void EventPlaylistChange(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_PLAYLIST_CHANGE** is triggered.
-This event occurs whenever the current playlist has been modified. It could happen when an URL has been  added or deleted.
-
-<table>
-  <tr>
-    <th>Name</th>
-    <th>Description</th>
-  </tr>
-  <tr>
-    <td>param1</td>
-    <td>Playlist length.</td>
-  </tr>
-</table>
-
-#### protected virtual void EventVideoSizeChange(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_VIDEO_SIZE_CHANGE** is triggered.
-This event occurs whenever the internal video size of the current track changes.
-
-<table>
-  <tr>
-    <th>Name</th>
-    <th>Description</th>
-  </tr>
-  <tr>
-    <td>param1</td>
-    <td>Width of the video.</td>
-  </tr>
-   <tr>
-    <td>param2</td>
-    <td>Height of the video.</td>
-  </tr>
-</table>
-
-#### protected virtual void EventVideoTrackChange(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_VIDEO_TRACK_CHANGE** is triggered.
-This event occurs whenever the video track that is playing changes, for example when ABR switches to another quality. Unlike **EventVideoSizeChange**, it is also triggered between tracks that have the same resolution. Android only.
-
-<table>
-  <tr>
-    <th>Name</th>
-    <th>Description</th>
-  </tr>
-  <tr>
-    <td>param1</td>
-    <td>Width of the video.</td>
-  </tr>
-   <tr>
-    <td>param2</td>
-    <td>Height of the video.</td>
-  </tr>
-   <tr>
-    <td>param3</td>
-    <td>Bitrate in bps (same value as <b>HISPlayerTrack.bitrate</b>). A float is exact up to 16,777,216: the exact value is in <b>stringInfo</b>.</td>
-  </tr>
-</table>
-
-#### protected virtual void EventPlaybackPlay(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_PLAYBACK_PLAY** is triggered.
-This event occurs whenever an internal playback has been played.
-
-#### protected virtual void EventPlaybackPause(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_PLAYBACK_PAUSE** is triggered.
-This event occurs whenever an internal playback has been paused.
-
-#### protected virtual void EventPlaybackStop(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_PLAYBACK_STOP** is triggered.
-This event occurs whenever an internal playback has been stopped.
-
-#### protected virtual void EventPlaybackSeek(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_PLAYBACK_SEEK** is triggered.
-This event occurs whenever an internal playback has been sought to a new time position.
-
-<table>
-  <tr>
-    <th>Name</th>
-    <th>Description</th>
-  </tr>
-  <tr>
-    <td>param1</td>
-    <td>Value of the old track position in milliseconds.</td>
-  </tr>
-   <tr>
-    <td>param2</td>
-    <td>Value of the new track position in milliseconds.</td>
-  </tr>
-</table>
-
-#### protected virtual void EventVolumeChange(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_VOLUME_CHANGE** is triggered.
-This event occurs whenever the volume has been modified.
-
-<table>
-  <tr>
-    <th>Name</th>
-    <th>Description</th>
-  </tr>
-  <tr>
-    <td>param1</td>
-    <td>New value for the volume.</td>
-  </tr>
-</table>
-
-#### protected virtual void EventEndOfPlaylist(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_END_OF_PLAYLIST** is triggered.
-This event occurs whenever an internal playlist reaches the end of the list.
-
-#### protected virtual void EventOnTrackChange(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_ON_TRACK_CHANGE** is triggered.
-This event occurs whenever the tracks of the stream have changed. This event is not triggered by the ABR feature.
-
-<table>
-  <tr>
-    <th>Name</th>
-    <th>Description</th>
-  </tr>
-  <tr>
-    <td>param1</td>
-    <td>Number of video tracks available.</td>
-  </tr>
-   <tr>
-    <td>param2</td>
-    <td>Number of subtitles tracks available.</td>
-  </tr>
-   <tr>
-    <td>param3</td>
-    <td>Number of audio tracks available.</td>
-  </tr>
-</table>
-
-#### protected virtual void EventOnStreamRelease(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_ON_STREAM_RELEASE** is triggered.
-This event occurs whenever a player/stream has been released.
-
-<table>
-  <tr>
-    <th>Name</th>
-    <th>Description</th>
-  </tr>
-  <tr>
-    <td>param1</td>
-    <td>Number of players after releasing.</td>
-  </tr>
-</table>
-
-#### protected virtual void EventTextRender(HISPlayerCaptionElement subtitlesInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_TEXT_RENDER** is triggered.
-This event occurs whenever a caption's text has been generated.
-
-<table>
-  <tr>
-    <th>Name</th>
-    <th>Description</th>
-  </tr>
-  <tr>
-    <td>caption</td>
-    <td>The next generated caption text.</td>
-  </tr>
-  <tr>
-    <td>position</td>
-    <td>The horizontal position of the text along the inline (left-right) axis, as a 0.0–1.0 fraction of the display.</td>
-  </tr>
-  <tr>
-    <td>alignment</td>
-    <td>The information of how text is aligned within the cue box (left, right, center).</td>
-  </tr>
-    <tr>
-    <td>line</td>
-    <td>The vertical position of the text cue box, interpreted as either a 0.0–1.0 fraction.</td>
-  </tr>
-</table>
-
-#### protected virtual void EventAutoTransition(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_AUTO_TRANSITION** is triggered.
-This event occurs when the playback has changed to the next video in the playlist automatically.
-
-#### protected virtual void EventPlaybackBuffering(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_PLAYBACK_BUFFERING** is triggered.
-This event occurs whenever an internal playback is buffering.
-
-#### protected virtual void EventEndOfContent(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_END_OF_CONTENT** is triggered.
-This event occurs whenever an internal playback reaches the end of the video content.
-
-#### protected virtual void EventNetworkConnected(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_NETWORK_CONNECTED** is triggered.
-This event occurs whenever the network has been reconnected.
-
-#### protected virtual void EventTimelineUpdated(HISPlayerEventInfo eventInfo)
-Override this method to add custom logic when **HISPlayerEvent.HISPLAYER_EVENT_TIMELINE_UPDATED** is triggered.
-This event occurs whenever the timeline of the current video has been updated. In the case of live content this may happen every certain time during the playback. This may change the current video position value from GetVideoPosition().
-
-#### protected virtual void ErrorInfo(HISPlayerErrorInfo errorInfo)
-Override this method to add custom logic when an error callback is triggered. Please, refer to the **HISPlayerError** list.
-
-#### protected virtual void ErrorNetworkFailed(HISPlayerErrorInfo errorInfo)
-Override this method to add custom logic when **HISPlayerError.HISPLAYER_ERROR_NETWORK_FAILED** is triggered.
-This error occurs when the Internet connection fails.
-
-### Non-virtual functions 
-These functions can’t be overridden. A function marked `public` in the list in the **Functions** section can be called from any script; the others can be used only inside the inherited script. If it’s needed to use some of these functions into the Unity scene, for example with buttons, it is needed to create a public function which connects the button with the API.
-
-#### void SetUpPlayer()
-Initialize the player video stream system internally. It is necessary to use this function before anything else.
-
-#### void Release()
-Free all resources internally. In the SDK v4.3.0 and below, it's necessary to call this function before changing between Unity scenes or before quitting the application. In the SDK v4.4.0 and above, the release is called automatically when changing scenes or quitting the application and it's not required to call this function. 
-
-#### void ReleaseAsync(Action onReleased)
-Free all resources internally, like **Release**, and call **onReleased** when the release is done. Use this function instead of **Release** right before changing the Unity scene, and load the next scene inside **onReleased**.
-
-When the **External Surface** render mode is used, the video is shown with **XR Video Layers**, and the scene usually has other XR layers as well, such as the UI panel and the controller pointer. In that case this function first hides those layers and releases a few frames later. On some XR devices, such as Android XR, changing the scene while these layers are still shown can crash the application. If the scene has no such layers, the release happens immediately.
-   * **onReleased**: Called once the release is done. It can be null.
-
-Please, don't continue playing in the same scene after calling this function. The XR layers of the scene, such as the UI panel and the controller pointer, stay hidden. To release and play again in the same scene, use **Release** instead.
-
-Usage example: 
+```csharp
+public class HISPlayerManager : MonoBehaviour
 ```
+
+**HISPlayerManager** is the main class of the SDK. It plays video and gives access to tracks, captions, audio, DRM and rendering. To use it, make your own script that **inherits from `HISPlayerManager`** and add the script to a GameObject.
+
+## Quick start
+
+1. Create a script that **inherits from `HISPlayerManager`** and add it to a GameObject.
+2. Set the streams (URL, render mode, XR layer) in **Multi Stream Properties** in the Inspector. See [Stream settings](#stream-settings).
+3. Call **`SetUpPlayer()`** before any other player function.
+4. Override the **event functions** you need. Always call `base.Awake()` if you override `Awake()`.
+
+```csharp
+using HISPlayerAPI;
+using UnityEngine;
+
+public class MyPlayer : HISPlayerManager
+{
+    protected override void Awake()
+    {
+        base.Awake();   // required
+    }
+
+    void Start()
+    {
+        SetUpPlayer();  // initialize the players
+    }
+
+    protected override void EventPlaybackReady(HISPlayerEventInfo eventInfo)
+    {
+        // The stream is ready. param1 is the number of tracks.
+        Debug.Log($"Player {eventInfo.playerIndex} ready, tracks: {eventInfo.param1}");
+    }
+
+    protected override void ErrorInfo(HISPlayerErrorInfo errorInfo)
+    {
+        Debug.LogError($"HISPlayer error {errorInfo.errorType}: {errorInfo.stringInfo}");
+    }
+}
+```
+
+Set the **License Key** in the Inspector (**`licenseKey`**). It is not required in the Unity Editor.
+If **`autoPlay`** of a stream is off, call `Play(playerIndex)` yourself (for example in `EventPlaybackReady`).
+
+---
+
+## How to use the API
+
+**`playerIndex`**: Almost every function takes a `playerIndex`. It is the index of an element in **Multi Stream Properties** (`multiStreamProperties`): index 0 is the first element, 1 the second, and so on. The same value is in `HISPlayerEventInfo.playerIndex`.
+
+**Access**: Most functions are `protected`, so you must call them from a script that inherits from **HISPlayerManager**. To call one from a Unity button or another script, make a `public` function in your script that calls it. Functions that are `public` in the SDK can be called from any script.
+
+**Order**: Call **SetUpPlayer** first. Use **GetTracks** and the track functions after `EventPlaybackReady`.
+
+## Summary
+
+Click a method name to go to its description. Methods that are `public` can be called from any script (see [How to use the API](#how-to-use-the-api)).
+
+### Related types
+
+| Type | Description |
+|---|---|
+| [StreamProperties](#stream-settings) | The settings of one stream (an element of Multi Stream Properties). |
+| [XRLayerProperties](#xrlayerproperties) | The XR layer settings of a stream (**ExternalSurface** render mode). |
+| [HISPlayerEventInfo](#hisplayereventinfo), [HISPlayerErrorInfo](#hisplayererrorinfo) | The information that events and errors give. |
+| [HISPlayerTrack](#hisplayertrack), [HISPlayerAudioTrack and HISPlayerCaptionTrack](#hisplayeraudiotrack-and-hisplayercaptiontrack) | Video, audio and caption tracks. |
+| [VideoSourceOptions](#videosourceoptions), [DRM_Token](#drm_token), [ExternalSubtitle and ExternalSubtitleList](#externalsubtitle-and-externalsubtitlelist), [HTTPHeader and HTTPHeaderList](#httpheader-and-httpheaderlist) | Content options. |
+| [Enums](#enums) | `HISPlayerRenderMode`, `HISPlayerError`, `LogLevel` and others. |
+
+### Events and errors (functions that you can override)
+
+| Method | Description |
+|---|---|
+| `Awake` | Unity start. Call `base.Awake()` if you override it. |
+| `EventPlaybackReady`, `EventPlaylistChange`, `EventVideoSizeChange`, `EventPlaybackPlay`, `EventPlaybackPause`, `EventPlaybackStop`, `EventPlaybackSeek`, `EventVolumeChange`, `EventEndOfPlaylist`, `EventOnTrackChange`, `EventVideoTrackChange`, `EventOnStreamRelease`, `EventTextRender`, `EventAutoTransition`, `EventPlaybackBuffering`, `EventEndOfContent`, `EventNetworkConnected`, `EventTimelineUpdated` | See the [Events](#events) table. |
+| `ErrorInfo`, `ErrorNetworkFailed` | See [Errors](#errors). |
+
+### Method summary
+
+#### Lifecycle
+
+| Return type | Method |
+|---|---|
+| `protected void` | [**SetUpPlayer**](#setupplayer)()<br>Initializes the player system. |
+| `protected void` | [**Release**](#release)()<br>Frees all resources. |
+| `protected void` | [**ReleaseAsync**](#releaseasync)(`Action onReleased`)<br>Frees all resources and calls a callback when done. |
+
+#### Playback control
+
+| Return type | Method |
+|---|---|
+| `protected void` | [**Play**](#play)(`int playerIndex`)<br>Plays a stream. |
+| `protected void` | [**Pause**](#pause)(`int playerIndex`)<br>Pauses a stream. |
+| `protected void` | [**Stop**](#stop)(`int playerIndex`)<br>Stops a stream. |
+| `protected void` | [**Seek**](#seek)(`int playerIndex, long milliseconds`)<br>Seeks to a time. |
+| `protected void` | [**SeekToFrame**](#seektoframe)(`int playerIndex, long frameNumber`)<br>Seeks to a frame. |
+| `protected void` | [**SetVolume**](#setvolume)(`int playerIndex, float volume`)<br>Sets the volume. |
+| `protected float` | [**GetVolume**](#getvolume)(`int playerIndex`)<br>Gets the volume. |
+| `protected bool` | [**IsMuted**](#ismuted)(`int playerIndex`)<br>Checks if a stream is muted. |
+| `protected void` | [**SetPlaybackSpeedRate**](#setplaybackspeedrate)(`int playerIndex, float speed`)<br>Sets the playback speed. |
+| `protected float` | [**GetPlaybackSpeedRate**](#getplaybackspeedrate)(`int playerIndex`)<br>Gets the playback speed. |
+| `protected bool` | [**IsPlaying**](#isplaying)(`int playerIndex`)<br>Checks if a stream is playing. |
+| `protected bool` | [**IsLive**](#islive)(`int playerIndex`)<br>Checks if the content is live. |
+| `protected long` | [**GetVideoPosition**](#getvideoposition)(`int playerIndex`)<br>Gets the timeline position. |
+| `protected long` | [**GetVideoDuration**](#getvideoduration)(`int playerIndex`)<br>Gets the duration. |
+| `protected long` | [**GetProgramDateTimeEpoch**](#getprogramdatetimeepoch)(`int playerIndex`)<br>Gets the program date time as epoch. |
+| `protected string` | [**GetProgramDateTimeString**](#getprogramdatetimestring)(`int playerIndex`)<br>Gets the program date time as text. |
+| `protected int` | [**GetVideoWidth**](#getvideowidth)(`int playerIndex`)<br>Gets the width of the current track. |
+| `protected int` | [**GetVideoHeight**](#getvideoheight)(`int playerIndex`)<br>Gets the height of the current track. |
+
+#### Streams and content
+
+| Return type | Method |
+|---|---|
+| `protected void` | [**AddStream**](#addstreamnewstream)(`StreamProperties newStream`)<br>Adds a stream. |
+| `protected void` | [**AddStream**](#addstreamnewstream-out-streamindex)(`StreamProperties newStream, out int streamIndex`)<br>Adds a stream and returns its index. |
+| `protected void` | [**RemoveStream**](#removestream)(`int playerIndex`)<br>Removes a stream. |
+| `protected void` | [**AddVideoContent**](#addvideocontenturl-mimetype)(`int playerIndex, string url, HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION`)<br>Adds a URL to a stream. |
+| `protected void` | [**AddVideoContent**](#addvideocontenturl-keyserveruri-tokenkey-tokenvalue-mimetype)(`int playerIndex, string url, string keyServerUri, string tokenKey = "", string tokenValue = "", HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION`)<br>Adds DRM content to a stream. |
+| `protected void` | [**AddVideoContent**](#addvideocontenturl-httpheaderlist-mimetype)(`int playerIndex, string url, HTTPHeaderList httpHeaderList, HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION`)<br>Adds content with HTTP headers to a stream. |
+| `protected void` | [**AddVideoContent**](#addvideocontenturl-options)(`int playerIndex, string url, VideoSourceOptions options = default`)<br>Adds content with options to a stream. |
+| `protected void` | [**ChangeVideoContent**](#changevideocontenturlindex)(`int playerIndex, int urlIndex`)<br>Switches to another URL of the playlist. |
+| `protected void` | [**ChangeVideoContent**](#changevideocontenturl)(`int playerIndex, string url`)<br>Changes the video of a stream. |
+| `protected void` | [**ChangeVideoContent**](#changevideocontenturl-mimetype)(`int playerIndex, string url, HISPlayerMimeTypes mimeType, int startingBitrate = 0`)<br>Changes the video of a stream, with a MIME type and an optional initial bitrate. |
+| `protected void` | [**ChangeVideoContent**](#changevideocontenturl-mimetype-extsubtitles-startingbitrate)(`int playerIndex, string url, HISPlayerMimeTypes mimeType, ExternalSubtitleList extSubtitles, int startingBitrate = 0`)<br>Changes the video of a stream, with external subtitles and an optional initial bitrate (Android). |
+| `protected void` | [**ChangeVideoContent**](#changevideocontenturl-keyserveruri-tokenkey-tokenvalue-mimetype)(`int playerIndex, string url, string keyServerURI, string tokenKey = "", string tokenValue = "", HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION, int startingBitrate = 0`)<br>Changes the video of a stream to DRM content. |
+| `protected void` | [**ChangeVideoContent**](#changevideocontenturl-options)(`int playerIndex, string url, VideoSourceOptions options = default`)<br>Changes the video of a stream, with options. |
+| `protected void` | [**ChangeVideoContent**](#changevideocontenturl-httpheaderlist)(`int playerIndex, string url, HTTPHeaderList httpHeaderList, int startingBitrate = 0`)<br>Changes the video of a stream, with HTTP headers. |
+| `protected void` | [**RemoveVideoContent**](#removevideocontent)(`int playerIndex, int urlIndex`)<br>Removes a URL from a stream. |
+
+#### Video tracks and ABR
+
+| Return type | Method |
+|---|---|
+| `protected HISPlayerTrack[]` | [**GetTracks**](#gettracks)(`int playerIndex`)<br>Gets the video tracks. |
+| `protected int` | [**GetTrackCount**](#gettrackcount)(`int playerIndex`)<br>Gets the number of video tracks. |
+| `protected int` | [**GetTrackBitrate**](#gettrackbitrate)(`int playerIndex, int trackIndex`)<br>Gets the bitrate of a track. |
+| `protected int` | [**GetTrackWidth**](#gettrackwidth)(`int playerIndex, int trackIndex`)<br>Gets the width of a track. |
+| `protected int` | [**GetTrackHeight**](#gettrackheight)(`int playerIndex, int trackIndex`)<br>Gets the height of a track. |
+| `protected string` | [**GetTrackID**](#gettrackid)(`int playerIndex, int trackIndex`)<br>Gets the ID of a track. |
+| `protected void` | [**SelectTrack**](#selecttrack)(`int playerIndex, int trackIndex`)<br>Uses one track and disables ABR. |
+| `protected void` | [**SetMaxBitrate**](#setmaxbitrate)(`int playerIndex, int bitrate`)<br>Sets the maximum bitrate. |
+| `protected void` | [**SetMinBitrate**](#setminbitrate)(`int playerIndex, int bitrate`)<br>Sets the minimum bitrate. |
+| `protected void` | [**EnableABR**](#enableabr)(`int playerIndex`)<br>Turns ABR on. |
+| `protected void` | [**DisableABR**](#disableabr)(`int playerIndex`)<br>Turns ABR off. |
+| `protected int` | [**GetNetworkBandwidth**](#getnetworkbandwidth)()<br>Gets the network bandwidth. |
+| `protected int` | [**GetCurrentVideoBitrate**](#getcurrentvideobitrate)(`int playerIndex`)<br>Gets the bitrate of the video track that is playing (Android). |
+| `protected void` | [**SetFastStartBandwidthEstimate**](#setfaststartbandwidthestimate)(`bool enable`)<br>Uses the first transfer sample as the bandwidth estimate (Android). |
+| `protected void` | [**ResetBandwidthEstimate**](#resetbandwidthestimate)()<br>Discards the bandwidth measured by earlier playbacks (Android). |
+| `protected void` | [**SetQualityChangeDurationsInMs**](#setqualitychangedurationsinms)(`int minDurationForQualityIncreaseMs, int maxDurationForQualityDecreaseMs, int minDurationToRetainAfterDiscardMs`)<br>Sets how long ABR waits before it changes the quality (Android). |
+
+#### Audio tracks
+
+| Return type | Method |
+|---|---|
+| `public HISPlayerAudioTrack[]` | [**GetAudioTrackList**](#getaudiotracklist)(`int playerIndex`)<br>Gets the audio tracks. |
+| `public int` | [**GetAudioCount**](#getaudiocount)(`int playerIndex`)<br>Gets the number of audio tracks. |
+| `public string` | [**GetAudioID**](#getaudioid)(`int playerIndex, int audioTrackIndex`)<br>Gets the ID of an audio track. |
+| `public string` | [**GetAudioLanguage**](#getaudiolanguage)(`int playerIndex, int audioTrackIndex`)<br>Gets the language of an audio track. |
+| `public void` | [**SelectAudioTrack**](#selectaudiotrack)(`int playerIndex, int audioTrackIndex`)<br>Uses an audio track. |
+
+#### Captions
+
+| Return type | Method |
+|---|---|
+| `protected void` | [**EnableCaptions**](#enablecaptions)(`int playerIndex, bool enabled`)<br>Turns captions on or off. |
+| `public HISPlayerCaptionTrack[]` | [**GetCaptionTrackList**](#getcaptiontracklist)(`int playerIndex`)<br>Gets the captions. |
+| `public int` | [**GetCaptionsCount**](#getcaptionscount)(`int playerIndex`)<br>Gets the number of captions. |
+| `public string` | [**GetCaptionID**](#getcaptionid)(`int playerIndex, int ccTrackIndex`)<br>Gets the ID of a caption. |
+| `public string` | [**GetCaptionLanguage**](#getcaptionlanguage)(`int playerIndex, int ccTrackIndex`)<br>Gets the language of a caption. |
+| `public void` | [**SelectCaptionTrack**](#selectcaptiontrack)(`int playerIndex, int ccTrackIndex`)<br>Uses a caption. |
+
+#### Audio data (Unity audio)
+
+| Return type | Method |
+|---|---|
+| `public float[][]` | [**GetAudioData**](#getaudiodata)(`int playerIndex, int sampleSizePerChannel`)<br>Gets the PCM data of each channel. |
+| `public void` | [**FillAudioData**](#fillaudiodata)(`int playerIndex, float[] audioData, int inputChannelIndex, List<int> speakerChannelIndexes`)<br>Fills an audio buffer with PCM data. |
+| `public int` | [**GetAudioSessionId**](#getaudiosessionid)(`int playerIndex`)<br>Gets the audio session ID. |
+
+#### Multistream
+
+| Return type | Method |
+|---|---|
+| `protected void` | [**SynchronizeMultiStreams**](#synchronizemultistreams)(`int primaryPlayerIndex, int secondaryPlayerIndex, long offsetMs = 0`)<br>Makes a secondary stream follow a primary stream. |
+
+#### DRM (Widevine)
+
+| Return type | Method |
+|---|---|
+| `public string` | [**GetWidevineSecurityLevel**](#getwidevinesecuritylevel)(`int playerIndex`)<br>Gets the Widevine security level. |
+
+#### Rendering and external surface
+
+| Return type | Method |
+|---|---|
+| `public void` | [**SetExternalSurface**](#setexternalsurface)(`int playerIndex, IntPtr surface`)<br>Sets the external surface of a player. |
+| `public void` | [**ReleaseExternalSurface**](#releaseexternalsurface)(`int playerIndex`)<br>Releases the external surface of a player. |
+| `public void` | [**EnableSurfaceCopy**](#enablesurfacecopy)(`int playerIndex, RenderTexture targetTexture`)<br>Copies the video frame to a RenderTexture. |
+| `public void` | [**DisableSurfaceCopy**](#disablesurfacecopy)(`int playerIndex, RenderTexture targetTexture`)<br>Stops the surface copy. |
+| `public void` | [**SetStereoscopicRendering**](#setstereoscopicrendering)(`int playerIndex, HISPlayerStereoMode stereoMode, bool overrideRect, Rect srcRectLeft, Rect srcRectRight, Rect destRectLeft, Rect destRectRight`)<br>Sets stereoscopic rendering (old API). |
+
+#### Settings and diagnostics
+
+| Return type | Method |
+|---|---|
+| `public void` | [**SetLogLevel**](#setloglevel)(`LogLevel logLevel`)<br>Sets how many logs are shown. |
+| `public string[]` | [**GetAvailableCodecs**](#getavailablecodecs)()<br>Gets the codecs of the device. |
+| `protected void` | [**SetMinBufferDurationInMs**](#setminbufferdurationinms)(`int minBufferDurationInMs`)<br>Sets the minimum buffer duration. |
+| `protected void` | [**SetMaxBufferDurationInMs**](#setmaxbufferdurationinms)(`int maxBufferDurationInMs`)<br>Sets the maximum buffer duration. |
+| `protected void` | [**SetPlaybackBufferInMs**](#setplaybackbufferinms)(`int playbackBufferInMs`)<br>Sets the playback buffer. |
+| `protected void` | [**SetTargetBufferSize**](#settargetbuffersize)(`int targetBufferSize`)<br>Sets the target buffer size in bytes (Android). |
+| `protected void` | [**SetPrioritizeTimeOverBufferSize**](#setprioritizetimeoverbuffersize)(`bool enable`)<br>Gives priority to the buffer durations over the buffer size (Android). |
+| `protected void` | [**SetBufferConfiguration**](#setbufferconfiguration)(`int minBufferDurationInMs, int maxBufferDurationInMs, int targetBufferSize, bool prioritizeTimeOverSize`)<br>Sets the whole buffer configuration at once (Android). |
+| `protected void` | [**SetDecodedFrameBufferEnabled**](#setdecodedframebufferenabled)(`bool enabled, int playerIndex = 0`)<br>Advanced: turns the decoded frame buffer on or off. |
+| `protected Task<Texture2D>` | [**GetDecodedFrameAtTimestamp**](#getdecodedframeattimestamp)(`int msec, bool deletePreviousFrames = true`)<br>Advanced: gets a decoded frame. |
+| `protected Vector2Int` | [**GetDecodedFramesBufferRange**](#getdecodedframesbufferrange)()<br>Advanced: gets the range of the decoded frame buffer. |
+
+## Fields
+
+| Field | Type | Description |
+|---|---|---|
+| `licenseKey` | `string` | License key that makes the SDK work. Not required in the Unity Editor. |
+| `multiStreamProperties` | `List<StreamProperties>` | The properties of every stream. Do not change this list directly: use **AddStream** and **RemoveStream**. |
+
+---
+
+## Events
+
+Events tell you what the player does. To use an event, **override** the function in your script that inherits from `HISPlayerManager`. Every function receives a [`HISPlayerEventInfo`](#hisplayereventinfo) (`eventType`, `playerIndex`, `param1`..`param4`, `stringInfo`), except `EventTextRender`. A `param` that an event does not use is `-1`.
+
+```csharp
+protected override void EventPlaybackReady(HISPlayerEventInfo eventInfo)
+{
+    // your code
+}
+```
+
+| Function | `HISPlayerEvent` | When it happens | Parameters |
+|---|---|---|---|
+| `EventPlaybackReady` | `HISPLAYER_EVENT_PLAYBACK_READY` | The playback of a stream is ready. Functions such as **GetTracks** return `null` before this event. | `param1`: number of tracks |
+| `EventPlaylistChange` | `HISPLAYER_EVENT_PLAYLIST_CHANGE` | The playlist changed (a URL was added or removed). | `param1`: playlist length |
+| `EventVideoSizeChange` | `HISPLAYER_EVENT_VIDEO_SIZE_CHANGE` | The video size of the current track changed. | `param1`: width, `param2`: height |
+| `EventPlaybackPlay` | `HISPLAYER_EVENT_PLAYBACK_PLAY` | A playback started to play. | |
+| `EventPlaybackPause` | `HISPLAYER_EVENT_PLAYBACK_PAUSE` | A playback was paused. | |
+| `EventPlaybackStop` | `HISPLAYER_EVENT_PLAYBACK_STOP` | A playback was stopped. | |
+| `EventPlaybackSeek` | `HISPLAYER_EVENT_PLAYBACK_SEEK` | A playback was sought to a new position. | `param1`: old position (ms), `param2`: new position (ms) |
+| `EventVolumeChange` | `HISPLAYER_EVENT_VOLUME_CHANGE` | The volume changed. | `param1`: new volume |
+| `EventEndOfPlaylist` | `HISPLAYER_EVENT_END_OF_PLAYLIST` | A playlist reached its end. | |
+| `EventOnTrackChange` | `HISPLAYER_EVENT_ON_TRACK_CHANGE` | The tracks of the stream changed. ABR does **not** trigger this event. | `param1`: video tracks, `param2`: subtitle tracks, `param3`: audio tracks |
+| `EventVideoTrackChange` | `HISPLAYER_EVENT_VIDEO_TRACK_CHANGE` | The video track that is playing changed, for example when ABR switches to another quality. Unlike `EventVideoSizeChange`, it is also triggered between tracks that have the same resolution. Android only. | `param1`: width, `param2`: height, `param3`: bitrate in bps (same value as `HISPlayerTrack.bitrate`) |
+| `EventOnStreamRelease` | `HISPLAYER_EVENT_ON_STREAM_RELEASE` | A player or stream was released. | `param1`: number of players after the release |
+| `EventTextRender` | `HISPLAYER_EVENT_TEXT_RENDER` | The text of a caption was generated. Receives a [`HISPlayerCaptionElement`](#hisplayercaptionelement), not a `HISPlayerEventInfo`. | `caption`, `position`, `alignment`, `line` |
+| `EventAutoTransition` | `HISPLAYER_EVENT_AUTO_TRANSITION` | The playback went to the next video of the playlist by itself. | |
+| `EventPlaybackBuffering` | `HISPLAYER_EVENT_PLAYBACK_BUFFERING` | A playback is buffering. | |
+| `EventEndOfContent` | `HISPLAYER_EVENT_END_OF_CONTENT` | A playback reached the end of the video content. | |
+| `EventNetworkConnected` | `HISPLAYER_EVENT_NETWORK_CONNECTED` | The network is connected again. | |
+| `EventTimelineUpdated` | `HISPLAYER_EVENT_TIMELINE_UPDATED` | The timeline of the current video was updated. For live content this can happen regularly, and it can change the value of **GetVideoPosition()**. | |
+
+The events `HISPLAYER_EVENT_AD_BLOCK_STARTED`, `HISPLAYER_EVENT_AD_BLOCK_END`, `HISPLAYER_EVENT_AD_STARTED`, `HISPLAYER_EVENT_AD_STOPPED`, `HISPLAYER_EVENT_AD_PODS_INFO` and `HISPLAYER_EVENT_ID3_METADATA` exist in the `HISPlayerEvent` enum, but they are not used on XR headsets.
+
+### Awake
+
+`protected virtual void Awake()`: Unity calls it when the scene starts. You can override it, but you **must call `base.Awake()`** in your function.
+
+---
+
+## Errors
+
+Override **`ErrorInfo`** to get every error. It receives a [`HISPlayerErrorInfo`](#hisplayererrorinfo) (`errorType`, `playerIndex`, `param1`, `stringInfo`). The network error also has its own function.
+
+| Function | When it happens |
+|---|---|
+| `protected virtual void ErrorInfo(HISPlayerErrorInfo errorInfo)` | Any error. Check `errorInfo.errorType` against the [`HISPlayerError`](#hisplayererror) list. |
+| `protected virtual void ErrorNetworkFailed(HISPlayerErrorInfo errorInfo)` | `HISPLAYER_ERROR_NETWORK_FAILED`: the Internet connection fails. |
+
+---
+
+## Methods
+
+The methods are in alphabetical order. In every method, `playerIndex` is the index of the stream in **Multi Stream Properties** (see [How to use the API](#how-to-use-the-api)).
+
+### AddStream(newStream)
+
+```csharp
+protected void AddStream(StreamProperties newStream);
+```
+
+Adds a new stream to `multiStreamProperties`. Use this function; do not change the list by hand.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `newStream` | The properties of the new stream. |
+
+### AddStream(newStream, out streamIndex)
+
+```csharp
+protected void AddStream(StreamProperties newStream, out int streamIndex);
+```
+
+Adds a new stream to `multiStreamProperties`, like the first form, and gives you its index. Use this function; do not change the list by hand.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `newStream` | The properties of the new stream. |
+| `streamIndex` | The index of the new stream. Use it as `playerIndex` in other functions, for example **RemoveStream**. |
+
+### AddVideoContent(url, mimeType)
+
+```csharp
+protected void AddVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION);
+```
+
+Adds new content (a URL) to a stream. The `url` can be a local file path. If **`enableDRM`** is true, the content is added with an empty license.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The link to the new video. Check that it is correct. |
+| `mimeType` | Optional. The MIME type of the URL. Default: `URL_EXTENSION` (the type comes from the URL extension). |
+
+### AddVideoContent(url, keyServerUri, tokenKey, tokenValue, mimeType)
+
+```csharp
+protected void AddVideoContent(int playerIndex, string url, string keyServerUri, string tokenKey = "", string tokenValue = "", HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION);
+```
+
+Adds new DRM-protected content to a stream, with its license server and an optional token. **`enableDRM`** must be true. The `url` can be a local file path.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The link to the new video. Check that it is correct. |
+| `keyServerUri` | The DRM license server of the URL. |
+| `tokenKey, tokenValue` | Optional. The DRM token for the license server. Default: `""`. |
+| `mimeType` | Optional. The MIME type of the URL. Default: `URL_EXTENSION` (the type comes from the URL extension). |
+
+### AddVideoContent(url, httpHeaderList, mimeType)
+
+```csharp
+protected void AddVideoContent(int playerIndex, string url, HTTPHeaderList httpHeaderList, HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION);
+```
+
+Adds new content to a stream, with custom HTTP headers for its requests. The `url` can be a local file path.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The link to the new video. Check that it is correct. |
+| `httpHeaderList` | The custom HTTP headers to attach to the requests for this content. |
+| `mimeType` | Optional. The MIME type of the URL. Default: `URL_EXTENSION` (the type comes from the URL extension). |
+
+### AddVideoContent(url, options)
+
+```csharp
+protected void AddVideoContent(int playerIndex, string url, VideoSourceOptions options = default);
+```
+
+Adds new content to a stream, with optional values (external subtitles, HTTP headers, DRM, MIME type). The `url` can be a local file path.
+
+Example:
+
+```csharp
+ExternalSubtitleList subtitles = new ExternalSubtitleList();
+subtitles.Add("https://.../subtitles_en.vtt", "en");
+subtitles.Add("https://.../subtitles_es.srt", "es");
+
+AddVideoContent(playerIndex, "https://...", new VideoSourceOptions { ExternalSubtitles = subtitles, keyServerURI = "https://..." });
+```
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The link to the new video. Check that it is correct. |
+| `options` | Optional values: external subtitles, HTTP headers, DRM and MIME type. See [VideoSourceOptions](#videosourceoptions). |
+
+### ChangeVideoContent(urlIndex)
+
+```csharp
+protected void ChangeVideoContent(int playerIndex, int urlIndex);
+```
+
+Changes the video of a stream to another URL that is already in the playlist. The next playback starts **paused** if **`autoPlay`** is off.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `urlIndex` | Index of the URL in the list of URLs. |
+
+### ChangeVideoContent(url)
+
+```csharp
+protected void ChangeVideoContent(int playerIndex, string url);
+```
+
+Changes the video of a stream to a new URL. The next playback starts **paused** if **`autoPlay`** is off. This replaces the playlist with the new content. The `url` can be a local file path.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The link to the new video. Check that it is correct. |
+
+### ChangeVideoContent(url, mimeType)
+
+```csharp
+protected void ChangeVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType, int startingBitrate = 0);
+```
+
+Changes the video of a stream to a new URL with a MIME type. The next playback starts **paused** if **`autoPlay`** is off. This replaces the playlist with the new content. The `url` can be a local file path.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The link to the new video. Check that it is correct. |
+| `mimeType` | The MIME type of the URL. |
+| `startingBitrate` | Optional. Initial bitrate in bits per second: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: `0` (not used). Android only. |
+
+### ChangeVideoContent(url, mimeType, extSubtitles, startingBitrate)
+
+```csharp
+protected void ChangeVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType, ExternalSubtitleList extSubtitles, int startingBitrate = 0);
+```
+
+Changes the video of a stream to a new URL, with external subtitles and an optional initial bitrate. With `startingBitrate` = 0 it works like the overload with a MIME type. The next playback starts **paused** if **`autoPlay`** is off. This replaces the playlist with the new content.
+
+> **Platform:** Android only.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The link to the new video. Check that it is correct. |
+| `mimeType` | The MIME type of the URL. |
+| `extSubtitles` | The external subtitles of the URL (`null` for none). |
+| `startingBitrate` | Optional. Initial bitrate in bits per second: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: `0` (not used). Android only. |
+
+### ChangeVideoContent(url, keyServerURI, tokenKey, tokenValue, mimeType)
+
+```csharp
+protected void ChangeVideoContent(int playerIndex, string url, string keyServerURI, string tokenKey = "", string tokenValue = "", HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION, int startingBitrate = 0);
+```
+
+Changes the video of a stream to new DRM-protected content, with its license server and an optional token. The next playback starts **paused** if **`autoPlay`** is off. This replaces the playlist with the new content. The `url` can be a local file path.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The link to the new video. Check that it is correct. |
+| `keyServerURI` | The DRM license server of the URL. |
+| `tokenKey, tokenValue` | Optional. The DRM token for the license server. Default: `""`. |
+| `mimeType` | Optional. The MIME type of the URL. Default: `URL_EXTENSION` (the type comes from the URL extension). |
+| `startingBitrate` | Optional. Initial bitrate in bits per second: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: `0` (not used). Android only. |
+
+### ChangeVideoContent(url, options)
+
+```csharp
+protected void ChangeVideoContent(int playerIndex, string url, VideoSourceOptions options = default);
+```
+
+Changes the video of a stream to a new URL, with optional values (external subtitles, HTTP headers, DRM, MIME type). The next playback starts **paused** if **`autoPlay`** is off. This replaces the playlist with the new content. The `url` can be a local file path.
+
+Example:
+
+```csharp
+ExternalSubtitleList subtitles = new ExternalSubtitleList();
+subtitles.Add("https://.../subtitles_en.vtt", "en");
+subtitles.Add("https://.../subtitles_es.srt", "es");
+
+ChangeVideoContent(playerIndex, "https://...", new VideoSourceOptions { ExternalSubtitles = subtitles, keyServerURI = "https://..." });
+```
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The link to the new video. Check that it is correct. |
+| `options` | Optional values: external subtitles, HTTP headers, DRM, MIME type and initial bitrate. See [VideoSourceOptions](#videosourceoptions). |
+
+### ChangeVideoContent(url, httpHeaderList)
+
+```csharp
+protected void ChangeVideoContent(int playerIndex, string url, HTTPHeaderList httpHeaderList, int startingBitrate = 0);
+```
+
+Changes the video of a stream to a new URL, with custom HTTP headers for its requests. The next playback starts **paused** if **`autoPlay`** is off. This replaces the playlist with the new content. The `url` can be a local file path.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The link to the new video. Check that it is correct. |
+| `httpHeaderList` | The custom HTTP headers to attach to the requests for this content. |
+| `startingBitrate` | Optional. Initial bitrate in bits per second: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: `0` (not used). Android only. |
+
+### DisableABR
+
+```csharp
+protected void DisableABR(int playerIndex);
+```
+
+Turns ABR off: the player does not change tracks, whatever the bandwidth.
+
+### DisableSurfaceCopy
+
+```csharp
+public void DisableSurfaceCopy(int playerIndex, RenderTexture targetTexture);
+```
+
+Stops the copy that **EnableSurfaceCopy** started.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `targetTexture` | The RenderTexture that received the frame. |
+
+### EnableABR
+
+```csharp
+protected void EnableABR(int playerIndex);
+```
+
+Turns ABR on: the player changes tracks by itself. ABR is on by default.
+
+### EnableCaptions
+
+```csharp
+protected void EnableCaptions(int playerIndex, bool enabled);
+```
+
+Turns the captions of the stream on or off.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `enabled` | `true` to turn the captions on. |
+
+### EnableSurfaceCopy
+
+```csharp
+public void EnableSurfaceCopy(int playerIndex, RenderTexture targetTexture);
+```
+
+Copies the video output frame (the external surface) to a RenderTexture. You can put the texture on any Unity mesh (a Cube, a Quad). Call it after **SetUpPlayer**.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `targetTexture` | The RenderTexture that receives the frame. |
+
+### FillAudioData
+
+```csharp
+public void FillAudioData(int playerIndex, float[] audioData, int inputChannelIndex, List<int> speakerChannelIndexes);
+```
+
+Fills the audio buffer with new audio PCM data.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `audioData` | The audio buffer to fill. |
+| `inputChannelIndex` | Index of the audio channel, in the channel order of the stream (for example C=0, L=1, R=2, Ls=3, Rs=4). |
+| `speakerChannelIndexes` | Speaker output channels (for example L=0, R=1 in Stereo speaker mode). |
+
+> **Note:** Use this function when **`UnityAudio`** is true. **Android only.** See [Audio Data Retrieval](/audio-retrieval.md).
+>
+> **Limits:** Call it only inside `OnAudioFilterRead()`. Anywhere else the buffer stays empty (all zero). The sound that you write there gets no Unity 3D processing (distance attenuation, panning).
+
+### GetAudioCount
+
+```csharp
+public int GetAudioCount(int playerIndex);
+```
+
+Gets the number of audio tracks of the stream.
+
+**Returns:** The number of audio tracks.
+
+### GetAudioData
+
+```csharp
+public float[][] GetAudioData(int playerIndex, int sampleSizePerChannel);
+```
+
+Gets the audio PCM data of each channel, as float arrays. The channel order is the channel layout of the stream's audio, for example C L R Ls Rs.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `sampleSizePerChannel` | The size of the data that you request for each channel. |
+
+**Returns:** The PCM data. One array per channel.
+
+> **Note:** Use this function when **`UnityAudio`** is true. **Android only.** See [Audio Data Retrieval](/audio-retrieval.md).
+
+### GetAudioID
+
+```csharp
+public string GetAudioID(int playerIndex, int audioTrackIndex);
+```
+
+Gets the ID of an audio track.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `audioTrackIndex` | Index of the audio track. |
+
+### GetAudioLanguage
+
+```csharp
+public string GetAudioLanguage(int playerIndex, int audioTrackIndex);
+```
+
+Gets the language of an audio track.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `audioTrackIndex` | Index of the audio track. |
+
+### GetAudioSessionId
+
+```csharp
+public int GetAudioSessionId(int playerIndex);
+```
+
+Gets the audio session identifier.
+
+**Returns:** The identifier.
+
+### GetAudioTrackList
+
+```csharp
+public HISPlayerAudioTrack[] GetAudioTrackList(int playerIndex);
+```
+
+Gets information about all audio tracks of the stream.
+
+**Returns:** An array of [HISPlayerAudioTrack](#hisplayeraudiotrack-and-hisplayercaptiontrack).
+
+### GetAvailableCodecs
+
+```csharp
+public string[] GetAvailableCodecs();
+```
+
+Gets the codecs that the device supports. You can call it before or after **SetUpPlayer**.
+
+**Returns:** The list of codecs.
+
+### GetCaptionID
+
+```csharp
+public string GetCaptionID(int playerIndex, int ccTrackIndex);
+```
+
+Gets the ID of a caption.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `ccTrackIndex` | Index of the caption. |
+
+### GetCaptionLanguage
+
+```csharp
+public string GetCaptionLanguage(int playerIndex, int ccTrackIndex);
+```
+
+Gets the language of a caption.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `ccTrackIndex` | Index of the caption. |
+
+### GetCaptionsCount
+
+```csharp
+public int GetCaptionsCount(int playerIndex);
+```
+
+Gets the number of captions of the stream.
+
+**Returns:** The number of captions.
+
+### GetCaptionTrackList
+
+```csharp
+public HISPlayerCaptionTrack[] GetCaptionTrackList(int playerIndex);
+```
+
+Gets information about all captions of the stream.
+
+**Returns:** An array of [HISPlayerCaptionTrack](#hisplayeraudiotrack-and-hisplayercaptiontrack).
+
+### GetCurrentVideoBitrate
+
+```csharp
+protected int GetCurrentVideoBitrate(int playerIndex);
+```
+
+Gets the bitrate of the video track that is playing. It is the same value as `HISPlayerTrack.bitrate`. It tells apart the tracks that have the same resolution, and it follows the ABR track switches. To know when the track changes, use `EventVideoTrackChange`.
+
+> **Platform:** Android only.
+
+**Returns:** The bitrate in bps, or `-1` if it is not known or not supported.
+
+### GetDecodedFrameAtTimestamp
+
+```csharp
+protected Task<Texture2D> GetDecodedFrameAtTimestamp(int msec, bool deletePreviousFrames = true);
+```
+
+Gets a decoded frame. This is an advanced feature.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `msec` | The timestamp of the frame, in milliseconds. |
+| `deletePreviousFrames` | Optional. Default: `true`. |
+
+### GetDecodedFramesBufferRange
+
+```csharp
+protected Vector2Int GetDecodedFramesBufferRange();
+```
+
+Gets the range of the buffer of decoded frames. This is an advanced feature.
+
+### GetNetworkBandwidth
+
+```csharp
+protected int GetNetworkBandwidth();
+```
+
+Gets the current network bandwidth.
+
+**Returns:** An estimation, in kbps.
+
+### GetPlaybackSpeedRate
+
+```csharp
+protected float GetPlaybackSpeedRate(int playerIndex);
+```
+
+Gets the speed rate of the stream.
+
+**Returns:** The speed rate.
+
+### GetProgramDateTimeEpoch
+
+```csharp
+protected long GetProgramDateTimeEpoch(int playerIndex);
+```
+
+Gets the epoch time of the first `EXT-X-PROGRAM-DATE-TIME` tag of the manifest. Only for HLS manifests that have the tag.
+
+**Returns:** Seconds since 1970.
+
+### GetProgramDateTimeString
+
+```csharp
+protected string GetProgramDateTimeString(int playerIndex);
+```
+
+Gets the `EXT-X-PROGRAM-DATE-TIME` value of the manifest. Only for HLS manifests that have the tag.
+
+**Returns:** The value, as a string.
+
+### GetTrackBitrate
+
+```csharp
+protected int GetTrackBitrate(int playerIndex, int trackIndex);
+```
+
+Gets the bitrate of a track.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `trackIndex` | Index of the track in the list returned by **GetTracks**. |
+
+### GetTrackCount
+
+```csharp
+protected int GetTrackCount(int playerIndex);
+```
+
+Gets the number of video tracks of the stream.
+
+**Returns:** The number of tracks.
+
+### GetTrackHeight
+
+```csharp
+protected int GetTrackHeight(int playerIndex, int trackIndex);
+```
+
+Gets the height of a track.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `trackIndex` | Index of the track in the list returned by **GetTracks**. |
+
+### GetTrackID
+
+```csharp
+protected string GetTrackID(int playerIndex, int trackIndex);
+```
+
+Gets the ID of a track.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `trackIndex` | Index of the track in the list returned by **GetTracks**. |
+
+### GetTracks
+
+```csharp
+protected HISPlayerTrack[] GetTracks(int playerIndex);
+```
+
+Gets the video tracks of the current video.
+
+**Returns:** An array of [HISPlayerTrack](#hisplayertrack).
+
+> **Note:** Call it after `EventPlaybackReady`. Before that event it returns `null`.
+
+### GetTrackWidth
+
+```csharp
+protected int GetTrackWidth(int playerIndex, int trackIndex);
+```
+
+Gets the width of a track.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `trackIndex` | Index of the track in the list returned by **GetTracks**. |
+
+### GetVideoDuration
+
+```csharp
+protected long GetVideoDuration(int playerIndex);
+```
+
+Gets the total duration of the current video.
+
+**Returns:** The duration, in milliseconds.
+
+### GetVideoHeight
+
+```csharp
+protected int GetVideoHeight(int playerIndex);
+```
+
+Gets the height of the current track.
+
+**Returns:** The height.
+
+### GetVideoPosition
+
+```csharp
+protected long GetVideoPosition(int playerIndex);
+```
+
+Gets the position on the timeline of the current video.
+
+**Returns:** The position, in milliseconds.
+
+### GetVideoWidth
+
+```csharp
+protected int GetVideoWidth(int playerIndex);
+```
+
+Gets the width of the current track.
+
+**Returns:** The width.
+
+### GetVolume
+
+```csharp
+protected float GetVolume(int playerIndex);
+```
+
+Gets the current audio volume of the stream.
+
+**Returns:** The volume.
+
+### GetWidevineSecurityLevel
+
+```csharp
+public string GetWidevineSecurityLevel(int playerIndex);
+```
+
+Gets the security level of the loaded Widevine DRM content, as a string. See [DRM](/drm.md) for the set-up.
+
+**Returns:** The security level.
+
+### IsLive
+
+```csharp
+protected bool IsLive(int playerIndex);
+```
+
+Checks if the content of the stream is live content.
+
+**Returns:** `true` for live content.
+
+### IsMuted
+
+```csharp
+protected bool IsMuted(int playerIndex);
+```
+
+Checks if the stream is muted.
+
+**Returns:** `true` if the player is muted.
+
+### IsPlaying
+
+```csharp
+protected bool IsPlaying(int playerIndex);
+```
+
+Checks if the stream is playing.
+
+**Returns:** `true` if the player is playing.
+
+### Pause
+
+```csharp
+protected void Pause(int playerIndex);
+```
+
+Pauses the stream.
+
+### Play
+
+```csharp
+protected void Play(int playerIndex);
+```
+
+Plays the stream.
+
+### ResetBandwidthEstimate
+
+```csharp
+protected void ResetBandwidthEstimate();
+```
+
+Discards the bandwidth that the previous playbacks measured, so that the next playback starts from the initial estimate. The bandwidth meter is shared by all the players of the app, so a previous playback otherwise affects the track that is selected at the start of the next one.
+
+> **Platform:** Android only.
+>
+> **Limits:** Call it while no content is loading.
+
+### Release
+
+```csharp
+protected void Release();
+```
+
+Frees all resources internally. In SDK 4.3.0 and below, call it before you change the Unity scene or quit the application. In SDK 4.4.0 and above, the SDK calls it automatically, so you do not need to.
+
+> **Note:** Use **Release** (not **ReleaseAsync**) when you want to release and play again in the same scene.
+
+### ReleaseAsync
+
+```csharp
+protected void ReleaseAsync(Action onReleased);
+```
+
+Frees all resources internally, like **Release**, and calls `onReleased` when the release is done. Use it instead of **Release** right before you change the Unity scene, and load the next scene inside `onReleased`.
+
+With the **External Surface** render mode, the video is shown with XR Video Layers, and the scene usually has other XR layers too (UI panel, controller pointer). **ReleaseAsync** first hides those layers and releases a few frames later. On some XR devices, such as Android XR, a scene change while these layers are still shown can crash the app. If the scene has no such layers, the release happens at once.
+
+```csharp
 ReleaseAsync(() => SceneManager.LoadScene("NextScene"));
 ```
 
-#### void Play(int playerIndex)
-Play a certain stream giving a **playerIndex**. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+**Parameters**
 
-#### void Pause(int playerIndex)
-Pause a certain stream giving a **playerIndex**. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+| Name | Description |
+|---|---|
+| `onReleased` | Called when the release is done. It can be `null`. |
 
-#### void Stop(int playerIndex)
-Stop a certain stream giving a **playerIndex**. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+> **Note:** Do not keep playing in the same scene after you call it: the XR layers of the scene (UI panel, controller pointer) stay hidden. To release and play again in the same scene, use **Release**.
 
-#### void Seek(int playerIndex, long milliseconds)
-Seek a certain stream to a certain time giving a **playerIndex** and the time of the video to be sought in **milliseconds**. The stream is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. Note: in the SDK, this parameter is spelled **miliseconds** (one "l"), which matters only if you use a named argument.
+### ReleaseExternalSurface
 
-#### void SeekToFrame(int playerIndex, long frameNumber)
-Seek a certain stream to a certain frame giving a **playerIndex** and the frame number of the video to be sought. The stream is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
-
-#### void SetVolume(int playerIndex, float volume)
-Modify the volume of a certain stream giving a **playerIndex**. The **volume** of the track value ranges between 0.0f and 1.0f. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
-
-#### void AddStream(StreamProperties newStream)
-Add a new stream to the list multiStreamProperties. The stream must be added using this function instead of changing the list manually.
-
-#### void AddStream(StreamProperties newStream, out int streamIndex)
-Add a new stream to the list multiStreamProperties. The stream must be added using this function instead of changing the list manually.
-The **streamIndex** is the index of created new multiStreamProperties. This **playerIndex** value should be used when call other APIs like **RemoveStream(int playerIndex)**.
-
-#### void AddVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION)
-Add new content to a certain player. If the **enableDRM** variable is true, a video content with an empty license will be added. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The **url** is the link to the new video. Please, make sure the string is correct. This function supports local file paths. The parameter **mimeType** is optional and indicates which MIME type will be used for the new url.
-
-#### void AddVideoContent(int playerIndex, string url, string keyServerUri,  string tokenKey = "", string tokenValue = "", HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION)
-Add new content to a certain player and its respective key server uri and tokens if needed (tokenKey and tokenValue are optional parameters). The **enableDRM** variable must be true for using this function. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The **url** is the link to the new video. The **keyServerUri** is the license key associated with the URL. Please, make sure the string is correct. This function supports local file paths. The **mimeType** parameter is optional and indicates which MIME type will be used for the new url.
-
-#### void AddVideoContent(int playerIndex, string url, VideoSourceOptions options = default)
-Add new content to a certain player with **VideoSourceOptions** which contains optional parameters. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The **url** is the link to the new video. The **VideoSourceOptions** contains the following optional parameters:
-   * **public ExternalSubtitleList ExternalSubtitles**: The external subtitles of the URL. Each subtitle is added as a caption track with its language: it appears in **GetCaptionTrackList** and can be selected with **SelectCaptionTrack**. Only supported on Android.
-   * **public HTTPHeaderList HTTPHeadersList**: The custom HTTP headers to be sent with the requests for the URL.
-   * **public string keyServerURI**: The DRM license key for each URL.
-   * **public string tokenKey**: The key of the token associated with the URL.
-   * **public string tokenValue**: The value of the token associated with the key.
-   * **public HISPlayerMimeTypes mimeType**: The MIME type to be used.
-
-Usage example: 
 ```csharp
-ExternalSubtitleList subtitles = new ExternalSubtitleList();
-subtitles.Add("https://.../subtitles_en.vtt", "en");
-subtitles.Add("https://.../subtitles_es.srt", "es");
-
-AddVideoContent(playerIndex, "https://...", new VideoSourceOptions { ExternalSubtitles = subtitles, keyServerURI = "https://..."})
+public void ReleaseExternalSurface(int playerIndex);
 ```
 
-#### void AddVideoContent(int playerIndex, string url, HTTPHeaderList httpHeaderList, HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION)
-Add new content to a certain player including custom HTTP headers. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The **url** is the link to the new video. Please, make sure the string is correct. This function supports local file paths. The **httpHeaderList** contains the custom HTTP headers that will be attached to the requests for this content. The parameter **mimeType** is optional and indicates which MIME type will be used for the new url.
+Releases the external surface of a player. This is optional: call it only before you destroy the surface at runtime. Call it after **SetUpPlayer**.
 
-#### void ChangeVideoContent(int playerIndex, int urlIndex)
-Change the video’s URL  of a certain player. The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The **urlIndex** is associated with the index of the element in the list of URLs.
+### RemoveStream
 
-#### void ChangeVideoContent(int playerIndex, string url)
-Change the video’s URL of a certain player given a new URL. The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The parameter **url** is the link to the new video. Please, make sure the new URL is correctly written. This function supports local file paths. This function will replace the Playlist with the new URL.
-
-#### void ChangeVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType, int startingBitrate = 0)
-Change the video’s URL of a certain player given a new URL. The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The parameter **url** is the link to the new video. Please, make sure the new URL is correctly written. This function supports local file paths. This function will replace the Playlist with the new URL. The **mimeType** indicates which MIME type will be used for the new url. The optional **startingBitrate** is the initial bitrate in bps: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: 0 (not used). Android only.
-
-#### void ChangeVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType, ExternalSubtitleList extSubtitles, int startingBitrate = 0)
-Change the video’s URL of a certain player given a new URL, with external subtitles and an optional initial bitrate. With **startingBitrate** = 0 it works like the overload with a **mimeType**. The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**. The **extSubtitles** are the external subtitles of the URL (null for none). This function will replace the Playlist with the new URL. The optional **startingBitrate** is the initial bitrate in bps: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: 0 (not used). Android only.
-
-#### void ChangeVideoContent(int playerIndex, string url, string keyServerURI, string tokenKey = "", string tokenValue = "", HISPlayerMimeTypes mimeType = HISPlayerMimeTypes.URL_EXTENSION, int startingBitrate = 0)
-Change the video’s URL of a certain player given a new URL with DRM protection (tokenKey and tokenValue are optional parameters). The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The parameter **url** is the link to the new video. The **keyServerURI** is the license key associated with the URL. Please, make sure the parameters are correctly written. This function supports local file paths. This function will replace the Playlist with the new element. The **mimeType** parameter is optional and indicates which MIME type will be used for the new url. The optional **startingBitrate** is the initial bitrate in bps: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: 0 (not used). Android only.
-
-#### void ChangeVideoContent(int playerIndex, string url, VideoSourceOptions options = default)
-Change the video’s URL of a certain player given a new URL with **VideoSourceOptions** which contains optional parameters. The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The parameter **url** is the link to the new video. The **VideoSourceOptions** contains the following optional parameters:
-   * **public ExternalSubtitleList ExternalSubtitles**: The external subtitles of the URL. Each subtitle is added as a caption track with its language: it appears in **GetCaptionTrackList** and can be selected with **SelectCaptionTrack**. Only supported on Android.
-   * **public HTTPHeaderList HTTPHeadersList**: The custom HTTP headers to be sent with the requests for the URL.
-   * **public string keyServerURI**: The DRM license key for each URL.
-   * **public string tokenKey**: The key of the token associated with the URL.
-   * **public string tokenValue**: The value of the token associated with the key.
-   * **public HISPlayerMimeTypes mimeType**: The MIME type to be used.
-   * **public int startingBitrate**: Initial bitrate in bps: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: 0 (not used). Android only.
-
-Usage example: 
 ```csharp
-ExternalSubtitleList subtitles = new ExternalSubtitleList();
-subtitles.Add("https://.../subtitles_en.vtt", "en");
-subtitles.Add("https://.../subtitles_es.srt", "es");
-
-ChangeVideoContent(playerIndex, "https://...", new VideoSourceOptions { ExternalSubtitles = subtitles, keyServerURI = "https://..."})
+protected void RemoveStream(int playerIndex);
 ```
 
-#### void ChangeVideoContent(int playerIndex, string url, HTTPHeaderList httpHeaderList, int startingBitrate = 0)
-Change the video's URL of a certain player given a new URL including custom HTTP headers. The next playback will start paused if **autoPlay** is disabled. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list. The parameter **url** is the link to the new video. Please, make sure the new URL is correctly written. This function supports local file paths. This function will replace the Playlist with the new URL. The **httpHeaderList** contains the custom HTTP headers that will be attached to the requests for this content. The optional **startingBitrate** is the initial bitrate in bps: the first track is chosen up to this value. Only a value greater than 0 is applied, and then the player is recreated. Default: 0 (not used). Android only.
+Removes a stream (a player).
 
-#### void RemoveVideoContent(int playerIndex, int urlIndex)
-Remove content from a certain player. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.  The **urlIndex** is associated with the index of the element in the list of URLs.
+### RemoveVideoContent
 
-#### void RemoveStream(int playerIndex)
-Remove a certain player. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+```csharp
+protected void RemoveVideoContent(int playerIndex, int urlIndex);
+```
 
-#### void SetPlaybackSpeedRate(int playerIndex, float speed)
-Modify the **speed rate** of a certain stream giving a **playerIndex**. The value of the player's speed must be greater (>) than 0.0f and less than or equal (<=) to 8.0f. The default value of player's speed is 1.0f. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+Removes content from the playlist of a stream.
 
-#### float GetPlaybackSpeedRate(int playerIndex)
-Obtain the **speed rate** of a certain player. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+**Parameters**
 
-#### long GetVideoPosition(int playerIndex)
-Provides information about the timeline position in **milliseconds**, of the current video of a certain player. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+| Name | Description |
+|---|---|
+| `urlIndex` | Index of the URL in the list of URLs. |
 
-#### long GetVideoDuration(int playerIndex)
-Provides information about the total duration in **milliseconds**, of the current video of a certain player. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+### Seek
 
-#### long GetProgramDateTimeEpoch(int playerIndex)
-Get the epoch time (in seconds since 1970) of the first EXT-X-PROGRAM-DATE-TIME tag of a certain player in seconds. Only available for HLS manifests that have the tag information. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+```csharp
+protected void Seek(int playerIndex, long milliseconds);
+```
 
-#### string GetProgramDateTimeString(int playerIndex)
-Get the EXT-X-PROGRAM-DATE-TIME value seen in the manifest of a certain player. Only available for HLS manifests that have the tag information. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+Seeks the stream to a time of the video.
 
-#### HISPlayerTrack[] GetTracks(int playerIndex)
-Provides the list of the video tracks of the current video playing on a certain stream. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+**Parameters**
 
-#### int GetTrackBitrate(int playerIndex, int trackIndex)
-Get the bitrate of a certain track of a certain stream. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+| Name | Description |
+|---|---|
+| `milliseconds` | The time to seek to, in milliseconds. |
 
-#### int GetTrackWidth(int playerIndex, int trackIndex)
-Get the width of a certain track of a certain stream. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+> **Note:** In the SDK the parameter is spelled `miliseconds` (one "l"). This matters only if you use a named argument.
 
-#### int GetTrackHeight(int playerIndex, int trackIndex)
-Get the height of a certain track of a certain stream. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 of the list.
+### SeekToFrame
 
-#### int GetVideoWidth(int playerIndex)
-Get the width of the current track of a certain stream. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+```csharp
+protected void SeekToFrame(int playerIndex, long frameNumber);
+```
 
-#### int GetVideoHeight(int playerIndex)
-Get the height of the current track of a certain stream. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+Seeks the stream to a frame of the video.
 
-#### string GetTrackID(int playerIndex, int trackIndex)
-Get the ID of a certain track of a certain stream. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+**Parameters**
 
-#### int GetTrackCount(int playerIndex)
-Get the number of tracks of a certain stream. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+| Name | Description |
+|---|---|
+| `frameNumber` | The frame number to seek to. |
 
-#### void EnableCaptions(int playerIndex, bool enabled)
-Enables the captions of the stream. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+### SelectAudioTrack
 
-#### HISPlayerCaptionTrack[] GetCaptionTrackList(int playerIndex)
-Provide information about all the captions of a certain stream. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+```csharp
+public void SelectAudioTrack(int playerIndex, int audioTrackIndex);
+```
 
-#### int GetCaptionsCount(int playerIndex)
-Obtain the number of captions of a  certain stream. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+Selects an audio track. Call **GetAudioTrackList** first to see the tracks.
 
-#### string GetCaptionID(int playerIndex, int ccTrackIndex)
-Obtain the ID of a certain caption of a certain player. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+**Parameters**
 
-#### string GetCaptionLanguage(int playerIndex, int ccTrackIndex)
-Obtain the language of a certain caption of a certain player. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+| Name | Description |
+|---|---|
+| `audioTrackIndex` | Index of the audio track. |
 
-#### void SelectCaptionTrack(int playerIndex, int ccTrackIndex)
-Select a certain caption of a certain stream to be used. Before using this functions is recommended to use GetCaptionTrackList in order to know all the information about the captions. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+### SelectCaptionTrack
 
-#### void SetMaxBitrate(int playerIndex, int bitrate)
-Set a new maximum bitrate (in bits per second) of a specific track. This doesn't disable ABR. The possible tracks can be obtained from the tracks returned from the method GetTracks. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+```csharp
+public void SelectCaptionTrack(int playerIndex, int ccTrackIndex);
+```
 
-#### void SetMinBitrate(int playerIndex, int bitrate)
-Set a new minimum bitrate (in bits per second) of a specific track. This doesn't disable ABR. The possible tracks can be obtained from the tracks returned from the method GetTracks. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+Selects a caption. Call **GetCaptionTrackList** first to see the captions.
 
-#### void SelectTrack(int playerIndex, int trackIndex)
-Select a certain track of a certain stream to be used as the main track. This action will disable ABR, to enable it again you can use **EnableABR** API. The possible tracks can be obtained from the tracks returned from the method **GetTracks**. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+**Parameters**
 
-#### int GetNetworkBandwidth()
-Returns the current network bandwidth. This value is an estimation in kbps.
+| Name | Description |
+|---|---|
+| `ccTrackIndex` | Index of the caption. |
 
-#### int GetCurrentVideoBitrate(int playerIndex)
-Returns the bitrate in bps of the video track that is playing (same value as **HISPlayerTrack.bitrate**). It tells apart the tracks that have the same resolution and follows the ABR track switches. Use **EventVideoTrackChange** to know when it changes. Returns -1 if it is not known or not supported. Android only.
+> **Note:** The text of the captions arrives in `EventTextRender`.
 
-#### void SetFastStartBandwidthEstimate(bool enable)
-Uses the first transfer sample as the bandwidth estimate before the bandwidth meter has measured enough data, so the player selects a measured track from the second chunk instead of using the default estimate. Disabled by default. It has no effect when **startingBitrate** is set. Call it before **SetUpPlayer**. Android only.
+### SelectTrack
 
-#### void ResetBandwidthEstimate()
-Discards the bandwidth measured by previous playbacks, so the next playback starts from the initial estimate. The bandwidth meter is shared by all the players of the app, so a previous playback otherwise affects the track selected at the start of the next one. Call it while no content is loading. Android only.
+```csharp
+protected void SelectTrack(int playerIndex, int trackIndex);
+```
 
-#### void SetQualityChangeDurationsInMs(int minDurationForQualityIncreaseMs, int maxDurationForQualityDecreaseMs, int minDurationToRetainAfterDiscardMs)
-Sets how long the adaptive track selection waits before changing the quality, in milliseconds. A lower **minDurationForQualityIncreaseMs** makes the quality go up sooner after the playback starts, and a higher **maxDurationForQualityDecreaseMs** makes the player lower the quality sooner. A lower **minDurationToRetainAfterDiscardMs** replaces the buffered low quality chunks sooner. A value of 0 means the default value. Nothing changes when a value is negative. Call it before **SetUpPlayer**. Android only.
-   * **minDurationForQualityIncreaseMs**: Minimum buffered duration, in milliseconds, required to switch to a higher quality. 0 = default (10000).
-   * **maxDurationForQualityDecreaseMs**: The quality is only lowered when the buffered duration is below this value, in milliseconds. 0 = default (25000).
-   * **minDurationToRetainAfterDiscardMs**: When the quality can go up, the buffered lower quality chunks (up to 1279x719) that start after this duration from the playback position are discarded and downloaded again in the higher quality. A lower value makes the quality go up sooner but downloads more data. It only has effect when the buffered duration is longer than this value, in milliseconds. 0 = default (25000).
-   
-#### HISPlayerAudioTrack[] GetAudioTrackList(int playerIndex)
-Provide information about all the audio tracks of a certain stream. The playerIndex is associated with the index of the element of Multi Stream Properties, e.g. the index 0 is the element 0 in the list.
+Selects a track as the main track. The possible tracks are the ones that **GetTracks** returns.
 
-#### int GetAudioCount(int playerIndex)
-Obtain the number of audio of a  certain stream. The playerIndex is associated with the index of the element of Multi Stream Properties, e.g. the index 0 is the element 0 in the list.
-   
-#### string GetAudioID(int playerIndex, int audioTrackIndex)
-Obtain the ID of a certain audio of a certain player. The playerIndex is associated with the index of the element of Multi Stream Properties, e.g. the index 0 is the element 0 in the list.
+**Parameters**
 
-#### string GetAudioLanguage(int playerIndex, int audioTrackIndex)
-Obtain the language of a certain audio of a certain player. The playerIndex is associated with the index of the element of Multi Stream Properties, e.g. the index 0 is the element 0 in the list.
+| Name | Description |
+|---|---|
+| `trackIndex` | Index of the track in the list returned by **GetTracks**. |
 
-#### void SelectAudioTrack(int playerIndex, int audioTrackIndex)
-Select a certain audio-track of a certain stream to be used. Before using this functions is recommended to use GetAudioTrackList in order to know all the information about the audio-tracks. The playerIndex is associated with the index of the element of Multi Stream Properties, e.g. the index 0 is the element 0 in the list.
+> **Note:** This **disables ABR**. To turn it on again, use **EnableABR**.
 
-#### void EnableABR(int playerIndex)
-Enables the ABR to change automatically between tracks. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+### SetDecodedFrameBufferEnabled
 
-#### void DisableABR(int playerIndex)
-Disables the ABR to prevent the player from changing tracks regardless of bandwidth. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+```csharp
+protected void SetDecodedFrameBufferEnabled(bool enabled, int playerIndex = 0);
+```
 
-#### bool IsPlaying(int playerIndex)
-Check whether the certain player is playing. Returns True if the player is playing. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+Turns the buffer of decoded frames on or off. This is an advanced feature.
 
-#### bool IsMuted(int playerIndex)
-Check whether the certain player is muted. Returns True if the player is muted. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+**Parameters**
 
-#### float GetVolume(int playerIndex)
-Get the current audio volume of a certain player. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+| Name | Description |
+|---|---|
+| `enabled` | `true` to turn it on. |
 
-#### string GetWidevineSecurityLevel(int playerIndex)
-Get the security level of the loaded Widevine DRM protected content as a string. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+### SetExternalSurface
 
-#### float[][] GetAudioData(int playerIndex, int sampleSizePerChannel)
-Get the audio PCM data of each channel in float array. The order of the channel is the same as the order of the stream's audio channel layout, e.g. C L R Ls Rs. The **playerIndex** is the index of the player in multistream properties, the **sampleSizePerChannel** is the requested data size of each audio channel. Please use this API when **UnityAudio** is set to true. Android only.
+```csharp
+public void SetExternalSurface(int playerIndex, IntPtr surface);
+```
 
-#### void FillAudioData(int playerIndex, float[] audioData, int inputChannelIndex, List&lt;int&gt; speakerChannelIndexes)
-Fill the audio buffer with new audio PCM data. The **playerIndex** is the index of the player in multistream properties. The **audioData** is the audio buffer that will be filled with new audio data. The **inputChannelIndex** is the index of the audio channel. The order of the channel index must be the same as the order of the stream's audio channel layout, e.g. C=0, L=1, R=2, Ls=3, Rs=4. The **speakerChannelIndexes** is a list of speaker output channel indices (e.g., L=0, R=1 for Stereo speaker mode). Please use this API when **UnityAudio** is set to true. Android only. Call it only inside **OnAudioFilterRead()**: anywhere else the buffer stays empty (all zero). The sound that is written there does not get Unity 3D processing (distance attenuation, panning).
+Sets the external surface of a player. If one was already set, it is replaced. Use it when you change the shape of the overlay with a new surface. Call it after **SetUpPlayer**, with a valid new surface.
 
-#### int GetAudioSessionId(int playerIndex)
-Provide the audio session identifier. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**, e.g. the index 0 is the element 0 in the list.
+**Parameters**
 
-#### void SynchronizeMultiStreams(int primaryPlayerIndex, int secondaryPlayerIndex, long offsetMs = 0)
-Synchronizes the playback of secondary stream following the primary stream. The **primaryPlayerIndex** is the index of the main stream, the **secondaryPlayerIndex** is the index of the second stream that will be synchronized following the main stream. The **offsetMs** (Optional) is the time offset of the secondary player to synchronize with main player in milliseconds. Default value is 0 means both players playback are synchronized to the same timestamp. Put positive value if the secondary player should be played from a point ahead the main player’s current position. Put negative value if the secondary player should be played from a point behind the main player’s current position. The secondary stream will automatically seek following the main stream current time plus the offset. You may call this API after calling **SetUpPlayer**.
+| Name | Description |
+|---|---|
+| `surface` | The new external surface. |
 
-#### void SetLogLevel(LogLevel logLevel)
-Establishes the amount of logs to be shown. The log levels are represented as an enum of integers. Every type of log whose representative integer is greater or equal to the established log level will be shown. This API should be called before **SetUpPlayer** or **AddStream** APIs.
+### SetBufferConfiguration
 
-#### string[] GetAvailableCodecs()
-Get the available codecs list on the device. You may call this API before or after **SetUpPlayer**.
+```csharp
+protected void SetBufferConfiguration(int minBufferDurationInMs, int maxBufferDurationInMs, int targetBufferSize, bool prioritizeTimeOverSize);
+```
 
-#### void SetExternalSurface(int playerIndex, IntPtr surface)
-Set the external surface of a certain player to be used. This API will change the internal external surface if it already has been set before. Use this API when you change the overlay shape by passing the new surface. Please call this API after **SetUpPlayer** and you have a valid new surface.
+Sets the whole buffer configuration at once. Nothing changes when the durations are not valid (a negative value, or a maximum lower than the minimum).
 
-#### void ReleaseExternalSurface(int playerIndex)
-Release the external surface from a certain player. This API is optional, only call it before destroying the surface during runtime. Please call this API after **SetUpPlayer**.
+> **Platform:** Android only.
+>
+> **Order:** Call it **before** [SetUpPlayer](#setupplayer).
 
-#### void EnableSurfaceCopy(int playerIndex, RenderTexture targetTexture)
-Enable copy video output frame to RenderTexture. External surface is copied to **targetTexture**. The targetTexture can be applied to any Unity mesh (e.g., a Cube, Quad). Please call this API after **SetUpPlayer**.
+**Parameters**
 
-#### void DisableSurfaceCopy(int playerIndex, RenderTexture targetTexture)
-Disable the copy of the video output frame to **targetTexture** that was enabled with **EnableSurfaceCopy**. This function is `public`.
+| Name | Description |
+|---|---|
+| `minBufferDurationInMs` | The minimum buffer duration, in milliseconds. |
+| `maxBufferDurationInMs` | The maximum buffer duration, in milliseconds. |
+| `targetBufferSize` | The target buffer size, in bytes. `0` or less = default. |
+| `prioritizeTimeOverSize` | `true` to give priority to the buffer durations over the buffer size. |
 
-#### void SetStereoscopicRendering(int playerIndex, HISPlayerStereoMode stereoMode, bool overrideRect, Rect srcRectLeft, Rect srcRectRight, Rect destRectLeft, Rect destRectRight)
-Sets the stereoscopic rendering of a stream that uses a RenderTexture, a Material or a RawImage. This is an old API. For **ExternalSurface** use **XRLayerProperties.stereoMode** instead. This function is `public`.
+### SetFastStartBandwidthEstimate
 
-#### bool IsLive(int playerIndex)
-Returns True if the content of the player is live content. The **playerIndex** is associated with the index of the element of **Multi Stream Properties**.
+```csharp
+protected void SetFastStartBandwidthEstimate(bool enable);
+```
 
-#### void SetMinBufferDurationInMs(int minBufferDurationInMs)
-#### void SetMaxBufferDurationInMs(int maxBufferDurationInMs)
-#### void SetPlaybackBufferInMs(int playbackBufferInMs)
-Buffer settings of the players, in milliseconds.
+Uses the first transfer sample as the bandwidth estimate before the bandwidth meter has measured enough data. The player then selects a measured track from the second chunk, instead of using the default estimate. It is off by default. It has no effect when an initial bitrate (`startingBitrate`) is set.
 
-#### void SetTargetBufferSize(int targetBufferSize)
-Sets the target buffer size in bytes. A value of 0 or less restores the default size. Call it before **SetUpPlayer**. Android only.
+> **Platform:** Android only.
+>
+> **Order:** Call it **before** [SetUpPlayer](#setupplayer).
 
-#### void SetPrioritizeTimeOverBufferSize(bool enable)
-Sets whether the buffer duration limits have priority over the buffer size limit. Call it before **SetUpPlayer**. Android only.
+**Parameters**
 
-#### void SetBufferConfiguration(int minBufferDurationInMs, int maxBufferDurationInMs, int targetBufferSize, bool prioritizeTimeOverSize)
-Sets the whole buffer configuration at once. Nothing changes when the durations are not valid (negative, or the maximum lower than the minimum). The **targetBufferSize** is in bytes (0 or less = default). Call it before **SetUpPlayer**. Android only.
+| Name | Description |
+|---|---|
+| `enable` | `true` to use the first transfer sample as the bandwidth estimate. |
 
-#### void SetDecodedFrameBufferEnabled(bool enabled, int playerIndex = 0)
-#### Task&lt;Texture2D&gt; GetDecodedFrameAtTimestamp(int msec, bool deletePreviousFrames = true)
-#### Vector2Int GetDecodedFramesBufferRange()
-Access to the buffer of decoded frames. This is an advanced feature.
+### SetLogLevel
 
-<br><br><br>
+```csharp
+public void SetLogLevel(LogLevel logLevel);
+```
+
+Sets the amount of logs to show. Every log whose level is **greater than or equal** to `logLevel` is shown. Call it before **SetUpPlayer** or **AddStream**.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `logLevel` | See [LogLevel](#loglevel). |
+
+### SetMaxBitrate
+
+```csharp
+protected void SetMaxBitrate(int playerIndex, int bitrate);
+```
+
+Sets a new maximum bitrate. This does not disable ABR. The possible tracks are the ones that **GetTracks** returns.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `bitrate` | The bitrate, in bits per second. |
+
+### SetMaxBufferDurationInMs
+
+```csharp
+protected void SetMaxBufferDurationInMs(int maxBufferDurationInMs);
+```
+
+Buffer setting of the players.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `maxBufferDurationInMs` | The duration, in milliseconds. |
+
+### SetMinBitrate
+
+```csharp
+protected void SetMinBitrate(int playerIndex, int bitrate);
+```
+
+Sets a new minimum bitrate. This does not disable ABR. The possible tracks are the ones that **GetTracks** returns.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `bitrate` | The bitrate, in bits per second. |
+
+### SetMinBufferDurationInMs
+
+```csharp
+protected void SetMinBufferDurationInMs(int minBufferDurationInMs);
+```
+
+Buffer setting of the players.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `minBufferDurationInMs` | The duration, in milliseconds. |
+
+### SetPlaybackBufferInMs
+
+```csharp
+protected void SetPlaybackBufferInMs(int playbackBufferInMs);
+```
+
+Buffer setting of the players.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `playbackBufferInMs` | The duration, in milliseconds. |
+
+### SetPlaybackSpeedRate
+
+```csharp
+protected void SetPlaybackSpeedRate(int playerIndex, float speed);
+```
+
+Sets the speed rate of the stream. The default is `1.0f`.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `speed` | Must be greater than `0.0f` and at most `8.0f`. |
+
+### SetPrioritizeTimeOverBufferSize
+
+```csharp
+protected void SetPrioritizeTimeOverBufferSize(bool enable);
+```
+
+Sets whether the buffer duration limits have priority over the buffer size limit.
+
+> **Platform:** Android only.
+>
+> **Order:** Call it **before** [SetUpPlayer](#setupplayer).
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `enable` | `true` to give priority to the time over the size. |
+
+### SetQualityChangeDurationsInMs
+
+```csharp
+protected void SetQualityChangeDurationsInMs(int minDurationForQualityIncreaseMs, int maxDurationForQualityDecreaseMs, int minDurationToRetainAfterDiscardMs);
+```
+
+Sets how long the adaptive track selection waits before it changes the quality. A lower `minDurationForQualityIncreaseMs` makes the quality go up sooner after the playback starts. A higher `maxDurationForQualityDecreaseMs` makes the player lower the quality sooner. A lower `minDurationToRetainAfterDiscardMs` replaces the buffered low quality chunks sooner. A value of `0` means the default value. Nothing changes when a value is negative.
+
+> **Platform:** Android only.
+>
+> **Order:** Call it **before** [SetUpPlayer](#setupplayer).
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `minDurationForQualityIncreaseMs` | The minimum buffered duration, in milliseconds, that is needed to switch to a higher quality. `0` = default (10000). |
+| `maxDurationForQualityDecreaseMs` | The quality is only lowered when the buffered duration is below this value, in milliseconds. `0` = default (25000). |
+| `minDurationToRetainAfterDiscardMs` | When the quality can go up, the buffered lower quality chunks (up to 1279x719) that start after this duration from the playback position are discarded and downloaded again in the higher quality. A lower value makes the quality go up sooner, but downloads more data. It only has effect when the buffered duration is longer than this value, in milliseconds. `0` = default (25000). |
+
+### SetStereoscopicRendering
+
+```csharp
+public void SetStereoscopicRendering(int playerIndex, HISPlayerStereoMode stereoMode, bool overrideRect, Rect srcRectLeft, Rect srcRectRight, Rect destRectLeft, Rect destRectRight);
+```
+
+Sets stereoscopic rendering for a stream that uses a RenderTexture, a Material or a RawImage.
+
+> **Note:** This is an **old API**. For **ExternalSurface**, use `XRLayerProperties.stereoMode`.
+
+### SetTargetBufferSize
+
+```csharp
+protected void SetTargetBufferSize(int targetBufferSize);
+```
+
+Sets the target buffer size in bytes. A value of `0` or less restores the default size.
+
+> **Platform:** Android only.
+>
+> **Order:** Call it **before** [SetUpPlayer](#setupplayer).
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `targetBufferSize` | The target buffer size, in bytes. |
+
+### SetUpPlayer
+
+```csharp
+protected void SetUpPlayer();
+```
+
+Initializes the player video stream system internally. **Call it before anything else.**
+
+### SetVolume
+
+```csharp
+protected void SetVolume(int playerIndex, float volume);
+```
+
+Sets the volume of the stream.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `volume` | A value from `0.0f` to `1.0f`. |
+
+> **Note:** When **UnityAudio** is true, **SetVolume** does not work. Change the volume of the Unity AudioSource instead.
+
+### Stop
+
+```csharp
+protected void Stop(int playerIndex);
+```
+
+Stops the stream.
+
+### SynchronizeMultiStreams
+
+```csharp
+protected void SynchronizeMultiStreams(int primaryPlayerIndex, int secondaryPlayerIndex, long offsetMs = 0);
+```
+
+Makes the secondary stream follow the primary stream. The secondary stream seeks to the current time of the primary stream plus the offset. You can call it after **SetUpPlayer**.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `primaryPlayerIndex` | Index of the main stream. |
+| `secondaryPlayerIndex` | Index of the stream that follows the main stream. |
+| `offsetMs` | Optional. The time offset of the secondary stream, in milliseconds. `0` (default): both streams play the same timestamp. **Positive**: the secondary stream plays from a point ahead of the main stream. **Negative**: from a point behind. |
+## Types and enums
+
+### Structs and classes
+
+
+#### StreamProperties
+
+The properties of each stream.
+You can set most values in the Inspector. Values marked *read-only* have no setter in code: set them in the Inspector or with the constructor.
+
+##### Constructors
+
+| Constructor | Description |
+|---|---|
+| `StreamProperties()` | Default values. |
+| `StreamProperties(bool isLoopPlaybackEnabled = true, bool isAutoTransitionEnabled = false, bool isUnityAudioEnabled = false, HISPlayerAmbisonicAudio ambisonic = HISPlayerAmbisonicAudio.NONE)` | Sets **LoopPlayback**, **AutoTransition**, **UnityAudio** and **AmbisonicAudio**, in that order. |
+
+##### Rendering
+
+| Member | Type | Description |
+|---|---|---|
+| `renderMode` | `HISPlayerRenderMode` | Type of texture for rendering. `NONE` by default. |
+| `material` | `Material` | The Unity Material. |
+| `rawImage` | `RawImage` | The Unity Raw Image. |
+| `renderTexture` | `RenderTexture` | The Unity Render Texture. |
+| `externalSurface` | `IntPtr` | The external surface object. |
+| `xrLayer` | `XRLayerProperties` | For the **ExternalSurface** render mode on an XR device (OpenXR composition layer). See [XRLayerProperties](#xrlayerproperties). |
+| `EnableRendering` | `bool` | Turns rendering of this stream on or off. You can change it at any moment, but only at runtime. |
+| `FlipTextureVertically` | `bool` | Flips the texture vertically (Material, RenderTexture and RawImage). Set it before **SetUpPlayer** or **AddStream**. Android only. |
+
+##### Content
+
+| Member | Type | Description |
+|---|---|---|
+| `url` | `List<string>` | The URLs of the stream (the playlist). |
+| `urlMimeTypes` | `List<HISPlayerMimeTypes>` | The MIME type of each URL, at the same index as `url`. |
+| `autoPlay` | `bool` | If true, the player starts playing after the set-up. |
+| `ExternalSubtitles` | `List<ExternalSubtitleList>` *(read-only)* | The external subtitles, one **ExternalSubtitleList** per URL. Each subtitle becomes a caption track: it is in **GetCaptionTrackList** and you can select it with **SelectCaptionTrack**. Android only. Add to the returned list; do not assign a new list. |
+| `CustomHTTPHeaders` | `List<HTTPHeaderList>` *(read-only)* | The custom HTTP headers, one **HTTPHeaderList** per URL. See [Custom HTTP Headers](/custom-http-headers.md). Add to the returned list; do not assign a new list. |
+| `EnableCustomHTTPHeaders` | `bool` *(read-only)* | True if custom HTTP headers are enabled for this stream. Set in the Inspector. |
+| `SynchronizeCustomHTTPHeaders()` | method | Updates the internal header data after you change **CustomHTTPHeaders**. |
+
+##### Playback
+
+| Member | Type | Description |
+|---|---|---|
+| `LoopPlayback` | `bool` *(read-only)* | Loops the current playback. `true` by default. |
+| `AutoTransition` | `bool` *(read-only)* | Goes to the next video of the playlist when one ends. Has no effect when **LoopPlayback** is true. `false` by default. |
+| `startingBitrate` | `int` | Initial bitrate in bits per second: the first track is chosen with a bitrate up to this value. `0` = not used (default). Only a value greater than 0 is applied. Shown in the Inspector as **Initial Bitrate (Android, bps)**. Android only. |
+| `manifestTimeout` | `int` | Timeout of the manifest request. |
+| `segmentsTimeout` | `int` | Timeout of the segment requests. |
+
+##### Audio
+
+| Member | Type | Description |
+|---|---|---|
+| `UnityAudio` | `bool` *(read-only)* | Gives the audio data to a Unity AudioSource through `OnAudioFilterRead()` instead of the device speaker. `SetVolume` does not work in this mode: change the volume of the Unity AudioSource. `false` by default. See [Audio Data Retrieval](/audio-retrieval.md). |
+| `AmbisonicAudio` | `HISPlayerAmbisonicAudio` *(read-only)* | Ambisonic audio: ambiX (1st to 3rd order) and TBE. Enabling it disables **UnityAudio**. `NONE` by default. See [Ambisonic](/ambisonic.md). |
+
+##### DRM
+
+| Member | Type | Description |
+|---|---|---|
+| `enableDRM` | `bool` | Enables DRM for this stream. Set it to true before you use the DRM versions of **AddVideoContent** and **ChangeVideoContent**. |
+| `keyServerURI` | `List<string>` | The DRM license server of each URL. |
+| `DRMTokens` | `List<DRM_Token>` | The DRM token of each URL. See [DRM_Token](#drm_token). |
+
+##### Advanced
+
+| Member | Type | Description |
+|---|---|---|
+| `adsProperties` | `List<AdsProperties>` | Advertisement settings. Not used on XR headsets. |
+
+#### XRLayerProperties
+
+The properties of XRLayer.
+
+| Member | Type | Description |
+|---|---|---|
+| `videoScreen` | `GameObject` | The GameObject where the video is rendered. An empty GameObject is enough. Its Transform sets the position, rotation and scale of the video. |
+| `order` | `int` | Order of the video relative to the rest of the scene. **1 or higher**: the video is over everything the camera renders. **-1 or lower**: the video is behind everything. **Never use 0** (the order of Unity's own scene layer). Use a different value for each stream. A stereo layer uses two orders: this one and the next. |
+| `projection` | `HISPlayerXRLayerProjection` | `Quad` (flat screen placed by `videoScreen`), `Equirect360` or `Equirect180`. |
+| `stereoMode` | `HISPlayerStereoMode` | `None` (mono), `LeftRight` or `TopBottom`. A stereo layer uses two composition orders: the **order** value and the next one. |
+| `matchVideoAspect` | `bool` | Makes the quad match the aspect ratio of the video (for example, a 21:9 film is not stretched to a 16:9 quad). The quad never grows past the scale of `videoScreen`. `Quad` projection only. |
+| `radius` | `float` | Radius, in metres, of the equirect sphere. `0` (default) makes a 360° video infinite. `Equirect360` and `Equirect180` only. |
+
+#### HISPlayerEventInfo
+
+The information of an event (a struct).
+
+| Member | Type | Description |
+|---|---|---|
+| `eventType` | `HISPlayerEvent` | The event. |
+| `playerIndex` | `int` | The player where the event happened. |
+| `param1` .. `param4` | `float` | Values that depend on the event. `-1` if the event gives no value. See the [Events](#events) table. |
+| `stringInfo` | `string` | Log information about the event. |
+
+#### HISPlayerErrorInfo
+
+The information of an error (a struct).
+
+| Member | Type | Description |
+|---|---|---|
+| `errorType` | `HISPlayerError` | The error. |
+| `playerIndex` | `int` | The player where the error happened. |
+| `param1` | `float` | A value that depends on the error. `-1` if there is none. |
+| `stringInfo` | `string` | Log information about the error. |
+
+#### HISPlayerTrack
+
+A video track (a struct). Returned by **GetTracks**.
+
+| Member | Type | Description |
+|---|---|---|
+| `id` | `string` | ID of the track. |
+| `bitrate` | `int` | Bitrate, in bits per second. |
+| `width` | `int` | Width. |
+| `height` | `int` | Height. |
+| `framerate` | `float` | Frames per second. |
+
+#### HISPlayerAudioTrack and HISPlayerCaptionTrack
+
+Structs returned by **GetAudioTrackList** and **GetCaptionTrackList**.
+
+| Member | Type | Description |
+|---|---|---|
+| `id` | `string` | ID of the audio track or the caption. |
+| `language` | `string` | Language of the audio track or the caption. |
+
+#### HISPlayerCaptionElement
+
+The text of a caption (a struct). Received by **EventTextRender**.
+
+| Member | Type | Description |
+|---|---|---|
+| `playerIndex` | `int` | The player where the event happened. |
+| `caption` | `string` | The next generated caption text. |
+| `position` | `float` | Horizontal position of the text (left-right axis), as a fraction from 0.0 to 1.0 of the display. |
+| `alignment` | `HISPlayerCaptionAlignment` | How the text is aligned in the cue box: `LEFT`, `RIGHT` or `CENTER`. |
+| `line` | `float` | Vertical position of the text cue box, as a fraction from 0.0 to 1.0. |
+
+#### VideoSourceOptions
+
+Optional values for **AddVideoContent** and **ChangeVideoContent** (a struct).
+
+| Member | Type | Description |
+|---|---|---|
+| `ExternalSubtitles` | `ExternalSubtitleList` | The external subtitles of the URL. Each subtitle becomes a caption track with its language (see **GetCaptionTrackList**, **SelectCaptionTrack**). Android only. |
+| `HTTPHeadersList` | `HTTPHeaderList` | The custom HTTP headers to send with the requests for the URL. |
+| `keyServerURI` | `string` | The DRM license server of the URL. |
+| `tokenKey` | `string` | The key of the DRM token of the URL. |
+| `tokenValue` | `string` | The value of the DRM token. |
+| `mimeType` | `HISPlayerMimeTypes` | The MIME type to use. |
+| `startingBitrate` | `int` | Initial bitrate in bits per second, for **ChangeVideoContent**. Only a value greater than 0 is applied, and then the player is recreated. Default: `0` (not used). Android only. |
+
+#### DRM_Token
+
+The DRM token of a URL (a struct).
+
+| Member | Type | Description |
+|---|---|---|
+| `tokenKey` | `string` | The key of the token. |
+| `tokenValue` | `string` | The value of the token. |
+
+> Keep the strings that you do not use empty: `new DRM_Token("", "")`. Do not leave them `null` (`new DRM_Token()`): the SDK then fails to add the content and sends no Unity event.
+
+#### ExternalSubtitle and ExternalSubtitleList
+
+`ExternalSubtitle` is one subtitle file. `ExternalSubtitleList` holds the subtitles of one URL.
+
+| `ExternalSubtitle` member | Type | Description |
+|---|---|---|
+| `url` | `string` | URL of the subtitle file. WebVTT and SRT are supported: a path that ends in `.srt` is read as SRT, any other as WebVTT. |
+| `language` | `string` | Language as an ISO 639-1 code, for example `"en"` or `"es"`. **Required.** Each subtitle of the same URL needs a different language, because caption tracks are selected by language. This is the language that **GetCaptionTrackList** reports. |
+
+| `ExternalSubtitleList` member | Description |
+|---|---|
+| `List<ExternalSubtitle> subtitles` | The subtitles. |
+| `int Count` *(read-only)* | Number of subtitles. |
+| `void Add(string url, string language)` | Adds a subtitle. |
+| `void Add(ExternalSubtitle subtitle)` | Adds an existing `ExternalSubtitle`. |
+| `bool Remove(ExternalSubtitle subtitle)` | Removes a subtitle. Returns true if it was removed. |
+| `void Clear()` | Removes all subtitles. |
+
+#### HTTPHeader and HTTPHeaderList
+
+`HTTPHeader` is one custom HTTP header. `HTTPHeaderList` holds the headers of one URL. See [Custom HTTP Headers](/custom-http-headers.md).
+
+| `HTTPHeader` member | Type | Description |
+|---|---|---|
+| `key` | `string` | Key of the header. |
+| `value` | `string` | Value of the header. |
+
+| `HTTPHeaderList` member | Description |
+|---|---|
+| `List<HTTPHeader> headers` | The headers. |
+| `int Count` *(read-only)* | Number of headers. |
+| `void Add(string key, string value)` | Adds a header. |
+| `void Add(HTTPHeader header)` | Adds an existing `HTTPHeader`. |
+| `bool Remove(string key)` | Removes the first header with this key. Returns true if one was removed. |
+| `bool Remove(HTTPHeader header)` | Removes a header. Returns true if it was removed. |
+| `void Clear()` | Removes all headers. |
+| `bool Contains(string key)` | True if a header with this key exists. |
+| `string Get(string key)` | The value of the header with this key, or `null` if there is none. |
+
+### Enums
+
+#### HISPlayerRenderMode
+
+| Value | Description |
+|---|---|
+| `RenderTexture` | Render to a RenderTexture. |
+| `Material` | Render to a Material. |
+| `RawImage` | Render to a RawImage. |
+| `ExternalSurface` | Render with XR Video Layers (recommended on XR headsets). |
+| `NONE` | No render mode. |
+
+See [Render Modes](/rendermodes.md).
+
+#### HISPlayerXRLayerProjection
+
+| Value | Use it for |
+|---|---|
+| `Quad` | Flat (rectilinear) video. |
+| `Equirect360` | 360° video. |
+| `Equirect180` | 180° video. |
+
+#### HISPlayerStereoMode
+
+| Value | Description |
+|---|---|
+| `None` | Mono video. |
+| `LeftRight` | Side-by-side stereo video. |
+| `TopBottom` | Top-and-bottom stereo video. |
+
+#### HISPlayerMimeTypes
+
+| Value | Description |
+|---|---|
+| `URL_EXTENSION` | The MIME type comes from the URL extension. |
+| `HLS` | Uses `application/x-mpegURL`. |
+| `DASH` | Uses `application/dash+xml`. Not supported on iOS and macOS. |
+
+#### HISPlayerCaptionAlignment
+
+`LEFT`, `RIGHT`, `CENTER`.
+
+#### HISPlayerError
+
+The `errorType` of **HISPlayerErrorInfo**. All errors arrive in **ErrorInfo**. See [Errors](#errors).
+
+| Value | Number | Own function |
+|---|---|---|
+| `HISPLAYER_ERROR_LICENSE_EXPIRED` | 0 | |
+| `HISPLAYER_ERROR_NOT_VALID_APPID` | 1 | |
+| `HISPLAYER_ERROR_GENERAL_LICENSE_ERROR` | 2 | |
+| `HISPLAYER_ERROR_ANDROID_API_NOT_SUPPORTED` | 3 | |
+| `HISPLAYER_ERROR_IOS_API_NOT_REGISTERED` | 4 | |
+| `HISPLAYER_ERROR_LICENSE_DISABLED` | 5 | |
+| `HISPLAYER_ERROR_BAD_REQUEST_MALFORMED` | 6 | |
+| `HISPLAYER_ERROR_NOT_VALID_DEVICE` | 8 | |
+| `HISPLAYER_ERROR_NETWORK_FAILED` | 11 | `ErrorNetworkFailed` |
+| `HISPLAYER_ERROR_IMPRESSIONS_LIMIT_REACHED` | 12 | |
+| `HISPLAYER_ERROR_PLAYBACK_DURATION_LIMIT_REACHED` | 13 | |
+| `HISPLAYER_ERROR_PLATFORM_NOT_REGISTERED` | 18 | |
+| `HISPLAYER_ERROR_LICENSE_SERVICE_ERROR` | 19 | |
+
+#### LogLevel
+
+Used by **SetLogLevel**.
+
+| Value | Level | Shows |
+|---|---|---|
+| `DEBUG` | 0 | Messages for debugging and troubleshooting. Normally only during development. |
+| `INFO` | 1 | General information about the execution. |
+| `WARNING` | 2 | Possible problems that may need attention. |
+| `ERROR` | 3 | Critical errors that may stop the application from working. |
+| `NONE` | 4 | No log messages. |
+
+#### HISPlayerAmbisonicAudio
+
+Used by **StreamProperties**. See [Ambisonic](/ambisonic.md).
+
+| Value | Description |
+|---|---|
+| `NONE` | No ambisonic audio. |
+| `AMBIX_4Channels` | First order ambiX, 4 channels. |
+| `AMBIX_4Channels_2HeadLockedChannels` | First order ambiX, 4 channels, plus 2 head-locked channels. |
+| `AMBIX_9Channels` | Second order ambiX, 9 channels. |
+| `AMBIX_9Channels_2HeadLockedChannels` | Second order ambiX, 9 channels, plus 2 head-locked channels. |
+| `AMBIX_16Channels` | Third order ambiX, 16 channels. |
+| `AMBIX_16Channels_2HeadLockedChannels` | Third order ambiX, 16 channels, plus 2 head-locked channels. |
+| `TBE_4Channels` | Hybrid TBE, 4 channels. |
+| `TBE_4Channels_2HeadLockedChannels` | Hybrid TBE, 4 channels, plus 2 head-locked stereo channels. |
+| `TBE_6Channels` | Hybrid TBE, 6 channels. |
+| `TBE_6Channels_2HeadLockedChannels` | Hybrid TBE, 6 channels, plus 2 head-locked stereo channels. |
+| `TBE_8Channels` | Hybrid TBE, 8 channels. |
+| `TBE_8Channels_2HeadLockedChannels` | Hybrid TBE, 8 channels, plus 2 head-locked stereo channels. |
+
+#### HISPlayerEvent
+
+The `eventType` of **HISPlayerEventInfo**. Each event and its function are in the [Events](#events) table.
+
+---
+
+<br>
 
 # HISPlayerDownloadManager API
 
-## Overview
-**HISPlayerDownloadManager** is a `MonoBehaviour` (defined as a `partial class`) that manages the offline-download lifecycle of streams handled by the HISPlayer SDK. It lets an application download adaptive streams (HLS/DASH), DRM-protected adaptive streams with a persistable offline licence, and progressive files (e.g. MP4), and then query, remove, or synchronize those downloads against what is actually on disk.
+**Package:** `HISPlayerAPI` (SDK package `com.hisplayer.hisplayersdk`)
 
-## Public API
-The following field is exposed by **HISPlayerDownloadManager**:
+```csharp
+public class HISPlayerDownloadManager : MonoBehaviour
+```
 
-* **public string licenseKey**: Customer's license key used to set up the downloader.
+**HISPlayerDownloadManager** is a `MonoBehaviour` (a `partial class`) that manages the offline download of streams. You can download:
 
-## Functions
-The following functions are provided by **HISPlayerDownloadManager**. As with **HISPlayerManager**, most of them are not public, so a custom script inheriting from **HISPlayerDownloadManager** is necessary to call them; to trigger them from the Unity scene (e.g. with UI buttons) a public wrapper function must be added in that inherited script.
+* adaptive streams (HLS/DASH),
+* DRM-protected adaptive streams, with a persistable offline license,
+* progressive files (for example MP4).
 
-### Non-virtual functions
-These functions can't be overridden and can only be used inside the inherited script. If they need to be triggered from the Unity scene, for example with buttons, a public function connecting the button to the API must be created.
+You can then read the state, remove, or synchronize the downloads with the files on the disk. See [Download Content](/download_content.md).
 
-#### void SetUpDownloader()
-Initializes the video stream downloader internally. It is necessary to call this function before using any other download function. 
+**How to use it**
 
-#### string[] GetCompletedDownloadIds()
-Returns the identifiers (URLs) of the downloads that have completed. Returns `null` if the downloader has not been created.
+1. Create a script that **inherits from `HISPlayerDownloadManager`**.
+2. Set the **`licenseKey`**.
+3. Call **`SetUpDownloader()`** before any other download function.
+4. The functions are `protected`: to call them from a Unity button, make a `public` function in your script.
 
-#### void DownloadAdaptiveStream(string url, string mimeType = "", string audioLanguages = "ALL", string subtitleLanguages = "ALL", int maxWidth = 0, int maxHeight = 0)
-Downloads an adaptive stream (HLS/DASH) for offline playback. The **url** doubles as the download identifier used by the other download functions (**GetDownloadState**, **GetDownloadPercent**, **RemoveDownload**, etc.), so it must be passed consistently across calls. The **mimeType** parameter is optional; when left empty, the MIME type is inferred from the URL. The **audioLanguages** and **subtitleLanguages** parameters accept a comma-separated list of language tags, or the literal string `"ALL"` to download every available language track. The **maxWidth** and **maxHeight** parameters cap the resolution of the downloaded video rendition; a value of 0 or less selects the highest available rendition.
+The **url** is the **identifier** of a download in every function. Use exactly the same string in all calls.
 
-#### void DownloadAdaptiveStreamWithDRM(string url, string keyServerURI, string tokenKey = "", string tokenValue = "", bool useDRML1 = false, string mimeType = "", string audioLanguages = "ALL", string subtitleLanguages = "ALL", int maxWidth = 0, int maxHeight = 0)
-Downloads a DRM-protected adaptive stream together with a persistable offline licence, so that subsequent offline playback does not require a licence server. The **url** doubles as the download identifier, as in **DownloadAdaptiveStream**. The **keyServerURI** is the DRM license server URI associated with the URL, and **tokenKey**/**tokenValue** are the optional token credentials for that server. The **useDRML1** parameter selects the Widevine security level to request for the offline licence: `true` for L1, `false` to force L3. The selected level is stored with the download, and offline playback of the content automatically uses it, whatever the playback settings. Content downloaded with L1 can be played offline only in **External Surface** render mode; content downloaded with L3 can be played offline in every render mode, including **External Surface**. Downloading the same **url** again replaces the existing download, including its offline licence and security level. The **mimeType**, **audioLanguages**, **subtitleLanguages**, **maxWidth**, and **maxHeight** parameters behave the same as in **DownloadAdaptiveStream**.
+## Downloader fields
 
-#### void DownloadProgressive(string url)
-Downloads a progressive file (for example, an MP4) for offline playback. The **url** doubles as the download identifier used by the other download functions.
+| Field | Type | Description |
+|---|---|---|
+| `licenseKey` | `string` | Your license key. It is used to set up the downloader. |
 
-#### void RemoveDownload(string url)
-Deletes a single download identified by **url**. If the download has an associated offline DRM licence, that licence is released before the download is removed.
+## Downloader summary
 
-#### void ClearAllDownloads()
-Deletes every existing download and resets the download database.
+### Method summary
 
-#### string[] SyncDownloads()
-Reconciles the download database against the files actually present on disk, pruning any download records whose underlying files are missing. Returns the identifiers of the downloads that were pruned as a result, or `null` if the downloader has not been created.
+| Return type | Method |
+|---|---|
+| `protected void` | [**SetUpDownloader**](#setupdownloader)()<br>Initializes the downloader. |
+| `protected void` | [**DownloadAdaptiveStream**](#downloadadaptivestream)(`string url, string mimeType = "", string audioLanguages = "ALL", string subtitleLanguages = "ALL", int maxWidth = 0, int maxHeight = 0`)<br>Downloads an adaptive stream (HLS/DASH). |
+| `protected void` | [**DownloadAdaptiveStreamWithDRM**](#downloadadaptivestreamwithdrm)(`string url, string keyServerURI, string tokenKey = "", string tokenValue = "", bool useDRML1 = false, string mimeType = "", string audioLanguages = "ALL", string subtitleLanguages = "ALL", int maxWidth = 0, int maxHeight = 0`)<br>Downloads a DRM-protected adaptive stream. |
+| `protected void` | [**DownloadProgressive**](#downloadprogressive)(`string url`)<br>Downloads a progressive file. |
+| `protected HISPlayerDownloadState` | [**GetDownloadState**](#getdownloadstate)(`string url`)<br>Gets the state of a download. |
+| `protected float` | [**GetDownloadPercent**](#getdownloadpercent)(`string url`)<br>Gets the progress of a download. |
+| `protected string[]` | [**GetCompletedDownloadIds**](#getcompleteddownloadids)()<br>Gets the completed downloads. |
+| `protected void` | [**RemoveDownload**](#removedownload)(`string url`)<br>Deletes one download. |
+| `protected void` | [**ClearAllDownloads**](#clearalldownloads)()<br>Deletes all downloads. |
+| `protected string[]` | [**SyncDownloads**](#syncdownloads)()<br>Syncs the database with the disk. |
 
-#### HISPlayerDownloadState GetDownloadState(string url)
-Returns the current state of the download identified by **url**, as a value of the **HISPlayerDownloadState** enum. Returns **HISPlayerDownloadState.NOT_FOUND** if the downloader has not been created or if there is no download record for the given URL. The possible states are the values of the **HISPlayerDownloadState** enum:
+## Downloader methods
+
+The methods are in alphabetical order. In every method, `playerIndex` is the index of the stream in **Multi Stream Properties** (see [How to use the API](#how-to-use-the-api)).
+
+### ClearAllDownloads
+
+```csharp
+protected void ClearAllDownloads();
+```
+
+Deletes every download and resets the download database.
+
+### DownloadAdaptiveStream
+
+```csharp
+protected void DownloadAdaptiveStream(string url, string mimeType = "", string audioLanguages = "ALL", string subtitleLanguages = "ALL", int maxWidth = 0, int maxHeight = 0);
+```
+
+Downloads an adaptive stream (HLS/DASH) for offline playback. The `url` is also the identifier that the other download functions use, so pass the same string in all calls.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The URL of the content. It is also the identifier of the download. |
+| `mimeType` | Optional. If empty, the MIME type comes from the URL. |
+| `audioLanguages` | A comma-separated list of language tags, or `"ALL"` (default) to download every audio language. |
+| `subtitleLanguages` | A comma-separated list of language tags, or `"ALL"` (default) to download every subtitle language. |
+| `maxWidth, maxHeight` | Limit the resolution of the downloaded video. `0` or less selects the highest one. |
+
+### DownloadAdaptiveStreamWithDRM
+
+```csharp
+protected void DownloadAdaptiveStreamWithDRM(string url, string keyServerURI, string tokenKey = "", string tokenValue = "", bool useDRML1 = false, string mimeType = "", string audioLanguages = "ALL", string subtitleLanguages = "ALL", int maxWidth = 0, int maxHeight = 0);
+```
+
+Downloads a DRM-protected adaptive stream together with a persistable offline license, so offline playback does not need a license server. The `url` is also the identifier of the download, as in **DownloadAdaptiveStream**.
+
+* The security level is stored with the download. Offline playback uses it automatically, whatever the playback settings.
+* Content downloaded with **L1** plays offline only in the **External Surface** render mode.
+* Content downloaded with **L3** plays offline in every render mode, including **External Surface**.
+* If you download the same `url` again, the new download replaces the old one, with its offline license and security level.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The URL of the content. It is also the identifier of the download. |
+| `keyServerURI` | The DRM license server of the URL. |
+| `tokenKey, tokenValue` | Optional. The token for the license server. |
+| `useDRML1` | The Widevine security level of the offline license: `true` for **L1**, `false` (default) for **L3**. |
+| `mimeType, audioLanguages, subtitleLanguages, maxWidth, maxHeight` | The same as in **DownloadAdaptiveStream**. |
+
+### DownloadProgressive
+
+```csharp
+protected void DownloadProgressive(string url);
+```
+
+Downloads a progressive file (for example MP4) for offline playback.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The URL of the file. It is also the identifier of the download. |
+
+### GetCompletedDownloadIds
+
+```csharp
+protected string[] GetCompletedDownloadIds();
+```
+
+Gets the identifiers (URLs) of the completed downloads.
+
+**Returns:** The identifiers. `null` if the downloader was not created.
+
+### GetDownloadPercent
+
+```csharp
+protected float GetDownloadPercent(string url);
+```
+
+Gets the progress of a download.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The identifier of the download. |
+
+**Returns:** The progress, from `0` to `100`. `-1` if the progress is unknown (for example, the downloader was not created).
+
+### GetDownloadState
+
+```csharp
+protected HISPlayerDownloadState GetDownloadState(string url);
+```
+
+Gets the state of a download.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The identifier of the download. |
+
+**Returns:** A [HISPlayerDownloadState](#hisplayerdownloadstate) value. `NOT_FOUND` if the downloader was not created or the URL has no download record.
+
+### RemoveDownload
+
+```csharp
+protected void RemoveDownload(string url);
+```
+
+Deletes one download. If it has an offline DRM license, the license is released first.
+
+**Parameters**
+
+| Name | Description |
+|---|---|
+| `url` | The identifier of the download. |
+
+### SetUpDownloader
+
+```csharp
+protected void SetUpDownloader();
+```
+
+Initializes the video stream downloader. **Call it before any other download function.**
+
+### SyncDownloads
+
+```csharp
+protected string[] SyncDownloads();
+```
+
+Compares the download database with the files on the disk and removes the records whose files are missing.
+
+**Returns:** The identifiers that it removed. `null` if the downloader was not created.
+## Download enums
+
+### HISPlayerDownloadState
+
+The value that **GetDownloadState** returns.
 
 | Value | Number |
 |---|---|
-| **QUEUED** | 0 |
-| **STOPPED** | 1 |
-| **DOWNLOADING** | 2 |
-| **COMPLETED** | 3 |
-| **FAILED** | 4 |
-| **REMOVING** | 5 |
-| **RESTARTING** | 7 |
-| **NOT_FOUND** | -1 |
-
-#### float GetDownloadPercent(string url)
-Returns the download progress for **url** as a percentage in the range **[0, 100]**, or **-1** if the progress is unknown (for example, if the downloader has not been created).
+| `QUEUED` | 0 |
+| `STOPPED` | 1 |
+| `DOWNLOADING` | 2 |
+| `COMPLETED` | 3 |
+| `FAILED` | 4 |
+| `REMOVING` | 5 |
+| `RESTARTING` | 7 |
+| `NOT_FOUND` | -1 |
