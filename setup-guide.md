@@ -15,7 +15,7 @@ Getting started with HISPlayer consists of implementing the following steps:
    
     2.1 Import HISPlayer OpenXR Sample
 
-You can also use the [AI Skills](./ai-skills.md) of the SDK package to help an AI coding assistant with these steps.
+You can also use the [AI Skills](./ai-skills.md) of the SDK package to help an AI coding assistant with these steps. To use AI Skills you should import package first.
 
 ## 1.1 Import Unity Packages
 
