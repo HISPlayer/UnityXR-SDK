@@ -9,6 +9,12 @@ In the HISPlayer multistream properties, set the **XR Layer Stereo Mode** option
   <img width="548" height="327" alt="image" src="https://github.com/user-attachments/assets/e4bfc80f-9fe9-40be-818d-fc6a5fd013c3" />
 </p>
 
+A stereo layer uses two composition order values: the **Order** value and the next one. Keep the next value free (see [Render Modes](./rendermodes.md)).
+
+**MV-HEVC** works with the **External Surface** render mode and **Left Right** only.
+
+**Aspect ratio:** `GetVideoWidth()` and `GetVideoHeight()` return the size of the whole frame, but the screen shows one eye. With **Match Video Aspect**, the SDK uses the aspect of one eye: half of the width for **Left Right**, half of the height for **Top Bottom**. Use the same rule if you compute the size of the screen yourself.
+
 ## Material / RenderTexture / RawImage Render Mode
 Use **Material** or **RenderTexture** Render Mode in HISPlayer multistream properties, after creating your RenderTexture and Material, please attach **HISPlayerStereoscopicShader** shader to your Material.
 

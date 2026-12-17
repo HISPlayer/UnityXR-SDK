@@ -1,5 +1,15 @@
 # HISPlayer Unity XR SDK Release Notes
 
+### Version 6.4.0
+##### December 17, 2026
+- [**Added**] **SetBufferConfiguration(int minBufferDurationInMs, int maxBufferDurationInMs, int targetBufferSize, bool prioritizeTimeOverSize)**, **SetTargetBufferSize(int targetBufferSize)** and **SetPrioritizeTimeOverBufferSize(bool enable)** APIs for the buffer configuration.
+- [**Added**] **SetQualityChangeDurationsInMs(int minDurationForQualityIncreaseMs, int maxDurationForQualityDecreaseMs, int minDurationToRetainAfterDiscardMs)** API to control how long ABR waits before it changes the quality.
+- [**Added**] **SetFastStartBandwidthEstimate(bool enable)** and **ResetBandwidthEstimate()** APIs for the initial bandwidth estimate.
+- [**Added**] **GetCurrentVideoBitrate(int playerIndex)** API and **HISPLAYER_EVENT_VIDEO_TRACK_CHANGE** event (**EventVideoTrackChange**) to know the bitrate of the video track that is playing and when ABR changes it.
+- [**Added**] **startingBitrate** parameter in the **ChangeVideoContent** APIs and in **VideoSourceOptions**, and a **ChangeVideoContent(int playerIndex, string url, HISPlayerMimeTypes mimeType, ExternalSubtitleList extSubtitles, int startingBitrate = 0)** API.
+- [**Added**] **startingBitrate** property in **StreamProperties**.
+- [**Added**] Include AI Skills in SDK package
+
 ### Version 6.3.0
 ##### November 27, 2026
 - [**Improvement**] Support Unity 6.6.
@@ -7,7 +17,7 @@
 
 ### Version 6.2.0
 ##### November 24, 2026
-- [**Added**] **AddStream(StreamProperties newStream, out int playerIndex)** API.
+- [**Added**] **AddStream(StreamProperties newStream, out int streamIndex)** API.
 - [**Added**] Ambisonics multistreams.
 - [**Improvement**] Optimized adding new ambisonics streams at runtime.
 - [**Improvement**] Optimized Development build mode.
@@ -21,12 +31,12 @@
 ### Version 6.0.0
 ##### September 23, 2026
 - [**Added**] `XRLayerProperties` to support DRM L1, stereoscopic, 360° & 180° video, and composition layer usage improvement using External Surface render mode for OpenXR and AndroidXR.
-  - `Transform xrLayerVideoScreen`
-  - `int xrLayerOrder`
-  - `HISPlayerXRLayerProjection xrLayerProjection`
-  - `HISPlayerStereoMode xrLayerStereoMode`
-  - `bool xrLayerMatchVideoAspect`
-  - `float xrLayerRadius` 
+  - `GameObject videoScreen`
+  - `int order`
+  - `HISPlayerXRLayerProjection projection`
+  - `HISPlayerStereoMode stereoMode`
+  - `bool matchVideoAspect`
+  - `float radius` 
 - [**Improvement**] Optimized HISPlayer Event synchronization routine.
 
 ### Version 5.8.2
@@ -47,7 +57,7 @@
 ##### June 26, 2026
 - [**Improvement**] Updated Quest SDK name to XR SDK.
 - [**Added**] External subtitle support with WebVTT and SRT formats. New APIs:
-  - `list <string> extSubtitleUrl`
+  - `List<ExternalSubtitleList> ExternalSubtitles`
   - `enum HISPlayerCaptionAlignment`
   - Updated `HISPlayerCaptionElement` with more element: `position`, `alignment`, `line`
   - `struct VideoSourceOptions`

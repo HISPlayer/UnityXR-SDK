@@ -15,6 +15,8 @@ Getting started with HISPlayer consists of implementing the following steps:
    
     2.1 Import HISPlayer OpenXR Sample
 
+You can also use the [AI Skills](./ai-skills.md) of the SDK package to help an AI coding assistant with these steps. To use AI Skills you should import package first.
+
 ## 1.1 Import Unity Packages
 
 You must install a set of specific packages to ensure OpenXR and the VR interactions work correctly.
@@ -35,7 +37,7 @@ You must install a set of specific packages to ensure OpenXR and the VR interact
 
 4. Import Starter Assets:
     - In the Package Manager, select the installed **XR Interaction Toolkit** from the list.
-    - On the right-side panel, click on the **s** tab.
+    - On the right-side panel, click on the **Samples** tab.
     - Locate **Starter Assets** in the list and click the **Import** button next to it.
 
 <p align="center">
@@ -74,13 +76,13 @@ Open the window **Tools > HISPlayer** located in the upper side of the screen > 
 Setting **"Plugins folder"** will create **mainTemplate.gradle** and **gradleTemplate.properties** in your ProjectRoot\Assets\Plugins\Android. Please make sure you use the correct **mainTemplate.gradle** that is generated from our SDK. If you need to modify it, please make sure the dependencies and configurations from HISPlayer SDK's mainTemplate.gradle exist in your modified gradle file.
 
 #### Android Target API Level
-It is recommended to set Target API Level to 34 or higher. By selecting Android target 34, Unity is going to ask you to update (in the case you don't have the SDK installed). Please, press "Update Android SDK" button.
+Set Target API Level to 35 or higher. (The HISPlayer settings window asks for 34 or higher, but with 34 the Gradle build can fail, and with Automatic an app crashed on a Quest 3.) By selecting a target that is not installed, Unity is going to ask you to update (in the case you don't have the SDK installed). Please, press "Update Android SDK" button.
 
 <p align="center">
 <img width="250" alt="image" src="assets/image-android-sdk-update.png">
 </p>
 
-Alternatively, you may set the Target API level to 34 or higher in the Unity project settings.
+Alternatively, you may set the Target API level to 35 or higher in the Unity project settings.
 
 ## 1.4 Configure OpenXR
 
@@ -135,9 +137,9 @@ Alternatively, you may set the Target API level to 34 or higher in the Unity pro
 
 ## 2.1 Import HISPlayer OpenXR 
 
-Please, download the sample here: [**OpenXRSample**](https://downloads.hisplayer.com/Unity/XR/HISPlayer_OpenXR_Sample_2.2.1.unitypackage) (no need to download it if you have received it in the email). 
+Please, download the sample here: [**OpenXRSample**](https://downloads.hisplayer.com/Unity/XR/HISPlayer_OpenXR_Sample_2.3.0.unitypackage) (no need to download it if you have received it in the email). 
 
-Before using the sample, please make sure you have followed the above steps to set-up your Unity project for  and HISPlayer SDK. To use the sample, please follow these steps :
+Before using the sample, please make sure you have followed the above steps to set-up your Unity project for OpenXR and HISPlayer SDK. To use the sample, please follow these steps :
   - Configure OpenXR
   - Import HISPlayer SDK
   - Import HISPlayer OpenXR Sample
@@ -229,7 +231,7 @@ For information about Ambisonic audio support, please refer to [Ambisonic](/ambi
 
 ### Script
 
-Please check Assets/OpenXRSample/Scripts/Sample/**HISPlayerSample.cs** script. The script must inherit from **HISPlayerManager**. It is necessary to add the **'using HISPlayerAPI;'** dependency
+Please check Assets/HISPlayerOpenXRSample/Scripts/Sample/**HISPlayerSample.cs** script. The script must inherit from **HISPlayerManager**. It is necessary to add the **'using HISPlayerAPI;'** dependency
 
 ```C#
 using System.Collections;
@@ -250,6 +252,11 @@ Refer to [**Stereoscopic Video**](./stereoscopic.md).
 
 ### Download Video for Offline Playback
 Refer to [**Download Video Content**](./download_content.md).
+
+## Use AI Skills (Optional)
+The SDK package includes **AI skills**: files that help an AI coding assistant set up the SDK, add a player to your scene, build for your headset and fix common problems. You can use them while you follow this guide, for example to import the packages, configure OpenXR or add a video player. They are optional: you can delete the folder, and playback does not need them.
+
+The files are in `Packages/com.hisplayer.hisplayersdk/AI/`. To start, ask your assistant to read `Skills/hisplayer-xr-setup/SKILL.md`. For how to use them, see [**AI Skills**](./ai-skills.md).
 
 ## More Information, Features and APIs
 For more information about the supported features and APIs, please refer to the following [**HISPlayer API**](/hisplayer-api.md).

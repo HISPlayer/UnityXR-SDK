@@ -4,7 +4,7 @@ HISPlayer SDK can play local content the device's storage, the [**Unity Streamin
 
 <br>
 
-In addition, Android’s devices need permission for using some features such as exploring or using the device’s folders and files. Asking for permissions can be configured following [**Configure Unity for Android**](./setup-guide.md#Configure-Unity-for-Android).
+In addition, Android’s devices need permission for using some features such as exploring or using the device’s folders and files. Asking for permissions can be configured following [**Configure Unity for Android**](./setup-guide.md#13-configure-unity-for-android).
 
 ## Unity Streaming Assets
 To use this format, it’s necessary to create a new folder into the **Assets** folder of Unity named **StreamingAssets**.

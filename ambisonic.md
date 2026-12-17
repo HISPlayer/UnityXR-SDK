@@ -36,4 +36,4 @@ For more details, please refer to below APIs section.
    * **TBE_8Channels**: 8 channels of hybrid TBE ambisonics
    * **TBE_8Channels_2HeadLockedChannels**: 8 channels of hybrid TBE ambisonics and 2 channels of head-locked stereo audio
 
-**public HISPlayerAmbisonicAudio AmbisonicAudio**: Ambisonics audio supporting ambiX format from first order to 3rd order, and TBE format. Enabling Ambisonic will disable Unity Audio. It's set to None or disabled by default. To modify this value, please use the Editor.
+**public HISPlayerAmbisonicAudio AmbisonicAudio**: Ambisonics audio supporting ambiX format from first order to 3rd order, and TBE format. Enabling Ambisonic will disable Unity Audio. It's set to None or disabled by default. To modify this value, please use the Editor or the constructor **StreamProperties(isLoopPlaybackEnabled, isAutoTransitionEnabled, isUnityAudioEnabled, ambisonic)**.

@@ -11,5 +11,6 @@
 - [Controlling ABR](/controlling-abr.md)
 - [Custom HTTP Headers](/custom-http-headers.md)
 - [Obtaining Logs](/obtaining-logs.md)
+- [AI Skills](/ai-skills.md)
 - [Update the SDK](/update-the-sdk.md)
 - [Releases](/releases.md)
