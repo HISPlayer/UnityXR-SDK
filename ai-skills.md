@@ -69,7 +69,6 @@ If the assistant does not find the skill by its name, give the full path, as in 
 - The skills tell the assistant to ask before it changes app-wide settings, downloads a file or installs an app on a headset. The assistant decides whether it follows this.
 - A skill that describes a feature does not enable it on an unsupported headset, platform or configuration.
 - Facts that were found on a device carry a tag such as `[device: Quest 3, 2026-12]`: the headset and the date of the test. Check them again when your headset, system version or Unity version is different.
-- The skills were written and tested with Claude Code. They are plain Markdown files, but we have not tested them with other assistants. They may be followed less well.
 
 If a suggestion of an assistant does not agree with the SDK API or with this documentation, trust this documentation. Test in the Unity Editor and on the headset.
 
