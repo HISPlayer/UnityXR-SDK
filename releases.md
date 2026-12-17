@@ -1,7 +1,7 @@
 # HISPlayer Unity XR SDK Release Notes
 
 ### Version 6.4.0
-##### December XX, 2026
+##### December 17, 2026
 - [**Added**] **SetBufferConfiguration(int minBufferDurationInMs, int maxBufferDurationInMs, int targetBufferSize, bool prioritizeTimeOverSize)**, **SetTargetBufferSize(int targetBufferSize)** and **SetPrioritizeTimeOverBufferSize(bool enable)** APIs for the buffer configuration.
 - [**Added**] **SetQualityChangeDurationsInMs(int minDurationForQualityIncreaseMs, int maxDurationForQualityDecreaseMs, int minDurationToRetainAfterDiscardMs)** API to control how long ABR waits before it changes the quality.
 - [**Added**] **SetFastStartBandwidthEstimate(bool enable)** and **ResetBandwidthEstimate()** APIs for the initial bandwidth estimate.
